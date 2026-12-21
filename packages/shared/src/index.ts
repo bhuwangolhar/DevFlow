@@ -1,1 +1,1 @@
-export const PROJECT_SLUG = 'starter';
+export const PROJECT_SLUG = 'workhub';

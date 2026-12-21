@@ -1,5 +1,5 @@
 {
-  "name": "@starter/api",
+  "name": "@workhub/api",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,6 +7,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@starter/shared": "*"
+    "@workhub/shared": "*"
   }
 }
