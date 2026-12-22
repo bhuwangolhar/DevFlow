@@ -73,6 +73,17 @@ Assert-That ($pgVersion -like '18.*') "postgres runs version 18 ($pgVersion)"
 $pgData = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show data_directory' | Out-String).Trim()
 Assert-That ($pgData -eq '/var/lib/postgresql/18/docker') "postgres data directory sits under the mounted volume ($pgData)"
 
+$readyBody = $ready.Content | ConvertFrom-Json
+Assert-That ($readyBody.checks.database -eq 'ok') 'readiness includes a passing database check'
+
+$migrations = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'select count(*) from drizzle.__drizzle_migrations' | Out-String).Trim()
+Assert-That ([int]$migrations -ge 2) "migrations are applied ($migrations)"
+
+docker compose exec -T api node dist/seed.js | Out-Null
+Assert-That ($LASTEXITCODE -eq 0) 'seed runs inside the api container'
+$seed = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'select value from app_metadata where key = ''seed.version''' | Out-String).Trim()
+Assert-That ($seed -eq '1') "seed row exists ($seed)"
+
 if ($script:failures -gt 0) {
   Write-Host "$($script:failures) check(s) failed" -ForegroundColor Red
   exit 1

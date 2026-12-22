@@ -20,3 +20,12 @@ Everyday development uses less memory if only the database runs in Docker:
     npm run dev -w apps/api
 
 Stop the compose `api` container first if you run the API on your machine; both use port 3000.
+
+## Database
+
+    docker compose up -d --wait postgres
+    npm run db:migrate
+    npm run db:seed
+    npm test
+
+To change the schema, edit a `*.schema.ts` file, run `npm run db:generate`, review the SQL, then migrate. See [database conventions](docs/db-conventions.md).
