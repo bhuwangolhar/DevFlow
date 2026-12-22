@@ -2,6 +2,7 @@ import { ERROR_CODES, type ErrorCode } from '@workhub/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/app-error';
 import { getRequestId } from './http-logger';
+import { toLogSafeError } from '../errors/log-safe-error';
 
 interface HttpErrorDescription {
   statusCode: number;
@@ -76,7 +77,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   }
   const { statusCode, code, message, details } = describeError(err);
   if (statusCode >= 500) {
-    req.log.error({ err }, 'Unhandled error');
+    req.log.error({ err: toLogSafeError(err) }, 'Unhandled error');
   }
   res.status(statusCode).json({ error: { code, message, details, requestId: getRequestId(req) } });
 }
