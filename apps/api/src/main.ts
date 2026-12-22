@@ -1,23 +1,27 @@
 import { createApp } from './app';
+import { toLogSafeError } from './common/errors/log-safe-error';
 import { createLogger } from './common/logger';
 import { createShutdownHandler } from './common/shutdown';
-import { EnvValidationError, parseEnv, type Env } from './config/env';
-
-function loadEnvOrExit(): Env {
-  try {
-    return parseEnv();
-  } catch (error) {
-    if (error instanceof EnvValidationError) {
-      process.stderr.write(`${error.message}\n`);
-      process.exit(1);
-    }
-    throw error;
-  }
-}
+import { loadEnvOrExit } from './config/load-env';
+import { createPool } from './db/client';
+import { createDatabaseReadinessCheck } from './db/readiness';
+import { runMigrations } from './db/run-migrations';
 
 const env = loadEnvOrExit();
 const logger = createLogger(env);
-const app = createApp({ env, logger });
+
+if (env.RUN_MIGRATIONS_ON_BOOT) {
+  try {
+    await runMigrations(env.DATABASE_DIRECT_URL);
+    logger.info('Migrations applied');
+  } catch (err) {
+    logger.fatal({ err }, 'Migration failed');
+    process.exit(1);
+  }
+}
+
+const pool = createPool({ connectionString: env.DATABASE_URL, max: env.DB_POOL_MAX, logger });
+const app = createApp({ env, logger, readinessChecks: [createDatabaseReadinessCheck(pool)] });
 
 const server = app.listen(env.PORT, (error?: Error) => {
   if (error) {
@@ -27,7 +31,16 @@ const server = app.listen(env.PORT, (error?: Error) => {
   logger.info({ port: env.PORT }, 'API listening');
 });
 
-const shutdown = createShutdownHandler({ server, logger });
+const shutdown = createShutdownHandler({
+  server,
+  logger,
+  cleanups: [
+    async () => {
+      await pool.end();
+      logger.info('Database pool closed');
+    },
+  ],
+});
 process.on('SIGTERM', () => {
   void shutdown('SIGTERM');
 });
@@ -36,10 +49,10 @@ process.on('SIGINT', () => {
 });
 
 process.on('unhandledRejection', (reason) => {
-  logger.fatal({ err: reason }, 'Unhandled promise rejection');
+  logger.fatal({ err: toLogSafeError(reason) }, 'Unhandled promise rejection');
   process.exit(1);
 });
 process.on('uncaughtException', (err) => {
-  logger.fatal({ err }, 'Uncaught exception');
+  logger.fatal({ err: toLogSafeError(err) }, 'Uncaught exception');
   process.exit(1);
 });

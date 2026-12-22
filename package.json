@@ -18,7 +18,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "verify": "npm run lint && npm run typecheck && npm run format:check",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "db:generate": "npm run db:generate -w @workhub/api",
+    "db:migrate": "npm run db:migrate -w @workhub/api",
+    "db:seed": "npm run db:seed -w @workhub/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
