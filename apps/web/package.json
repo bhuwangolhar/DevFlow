@@ -1,12 +1,13 @@
 {
-  "name": "@starter/web",
+  "name": "@workhub/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build-placeholder.mjs"
   },
   "dependencies": {
-    "@starter/shared": "*"
+    "@workhub/shared": "*"
   }
 }

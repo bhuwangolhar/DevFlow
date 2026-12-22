@@ -1,0 +1,80 @@
+param(
+  [string]$ApiUrl = 'http://localhost:3000',
+  [string]$WebUrl = 'http://localhost:8080'
+)
+
+$ErrorActionPreference = 'Stop'
+$script:failures = 0
+
+function Assert-That {
+  param([bool]$Condition, [string]$Message)
+  if ($Condition) {
+    Write-Host "ok    $Message"
+  } else {
+    Write-Host "FAIL  $Message" -ForegroundColor Red
+    $script:failures++
+  }
+}
+
+function Get-StatusCode {
+  param([string]$Url)
+  try {
+    return [int](Invoke-WebRequest -UseBasicParsing -Uri $Url).StatusCode
+  } catch {
+    if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode }
+    return 0
+  }
+}
+
+function Get-EnvValue {
+  param([string]$Name, [string]$Default)
+  $envFile = Join-Path $PSScriptRoot '..\.env'
+  if (Test-Path $envFile) {
+    $line = Select-String -Path $envFile -Pattern "^$Name=(.*)$" | Select-Object -First 1
+    if ($line) { return $line.Matches[0].Groups[1].Value.Trim() }
+  }
+  return $Default
+}
+
+foreach ($service in 'postgres', 'api', 'web') {
+  $id = docker compose ps -q $service
+  $health = if ($id) { docker inspect --format '{{.State.Health.Status}}' $id } else { 'missing' }
+  Assert-That ($health -eq 'healthy') "$service container is healthy"
+}
+
+$api = Invoke-WebRequest -UseBasicParsing -Uri "$ApiUrl/api/health"
+Assert-That ($api.StatusCode -eq 200) 'API /api/health returns 200 directly'
+Assert-That ($api.Headers['X-Request-Id'] -match '^[0-9a-f-]{36}$') 'API sets an X-Request-Id'
+
+$proxied = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/health"
+Assert-That ((($proxied.Content | ConvertFrom-Json).status) -eq 'ok') 'web proxies /api/health to the API'
+
+$ready = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/ready"
+Assert-That ((($ready.Content | ConvertFrom-Json).status) -eq 'ready') 'web proxies /api/ready to the API'
+
+Assert-That ((Get-StatusCode "$WebUrl/api/nope") -eq 404) 'unknown API route returns 404 through web'
+
+$page = Invoke-WebRequest -UseBasicParsing -Uri $WebUrl
+Assert-That ($page.StatusCode -eq 200 -and $page.Content -match 'WorkHub') 'web serves the HTML page'
+Assert-That ($page.Headers['X-Content-Type-Options'] -eq 'nosniff') 'web sets security headers'
+
+$spa = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/members"
+Assert-That ($spa.StatusCode -eq 200 -and $spa.Content -match 'WorkHub') 'web falls back to index.html for client routes'
+
+foreach ($service in 'api', 'web') {
+  $uid = (docker compose exec -T $service id -u | Out-String).Trim()
+  Assert-That ($uid -ne '0') "$service container runs as non-root (uid $uid)"
+}
+
+$pgUser = Get-EnvValue 'POSTGRES_USER' 'workhub'
+$pgDb = Get-EnvValue 'POSTGRES_DB' 'workhub'
+$pgVersion = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show server_version' | Out-String).Trim()
+Assert-That ($pgVersion -like '18.*') "postgres runs version 18 ($pgVersion)"
+$pgData = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show data_directory' | Out-String).Trim()
+Assert-That ($pgData -eq '/var/lib/postgresql/18/docker') "postgres data directory sits under the mounted volume ($pgData)"
+
+if ($script:failures -gt 0) {
+  Write-Host "$($script:failures) check(s) failed" -ForegroundColor Red
+  exit 1
+}
+Write-Host 'All smoke checks passed' -ForegroundColor Green

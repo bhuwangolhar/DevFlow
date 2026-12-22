@@ -1,0 +1,35 @@
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type { Logger } from 'pino';
+import { createCors } from './common/middleware/cors';
+import { errorHandler } from './common/middleware/error-handler';
+import { createHttpLogger } from './common/middleware/http-logger';
+import { notFoundHandler } from './common/middleware/not-found';
+import type { Env } from './config/env';
+import { createHealthModule, type ReadinessCheck } from './modules/health';
+
+const JSON_BODY_LIMIT = '100kb';
+
+export interface AppDependencies {
+  env: Env;
+  logger: Logger;
+  readinessChecks?: readonly ReadinessCheck[];
+}
+
+export function createApp({ env, logger, readinessChecks = [] }: AppDependencies): Express {
+  const app = express();
+
+  app.set('trust proxy', env.TRUST_PROXY);
+
+  app.use(createHttpLogger(logger));
+  app.use(helmet());
+  app.use(createCors(env.CORS_ORIGINS));
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+
+  app.use('/api', createHealthModule({ readinessChecks, logger }));
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
