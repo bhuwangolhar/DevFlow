@@ -84,6 +84,12 @@ Assert-That ($LASTEXITCODE -eq 0) 'seed runs inside the api container'
 $seed = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'select value from app_metadata where key = ''seed.version''' | Out-String).Trim()
 Assert-That ($seed -eq '1') "seed row exists ($seed)"
 
+$asset = [regex]::Match($page.Content, '/assets/[^"]+\.js').Value
+Assert-That ($asset.Length -gt 0) 'index.html references a built JS bundle'
+$js = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl$asset"
+Assert-That ($js.StatusCode -eq 200 -and $js.Headers['Cache-Control'] -match 'immutable') 'hashed assets are cached as immutable'
+Assert-That ((Get-StatusCode "$WebUrl/assets/missing.js") -eq 404) 'a missing asset returns 404, not index.html'
+
 if ($script:failures -gt 0) {
   Write-Host "$($script:failures) check(s) failed" -ForegroundColor Red
   exit 1
