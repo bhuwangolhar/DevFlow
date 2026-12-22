@@ -21,6 +21,13 @@ Everyday development uses less memory if only the database runs in Docker:
 
 Stop the compose `api` container first if you run the API on your machine; both use port 3000.
 
+## Web app
+
+    npm run dev -w apps/api
+    npm run dev -w apps/web
+
+Open <http://localhost:5173>. The dev server proxies `/api` to port 3000. Set `API_PROXY_TARGET` if the API runs elsewhere.
+
 ## Database
 
     docker compose up -d --wait postgres

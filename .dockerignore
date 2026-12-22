@@ -11,3 +11,6 @@ docs
 .env.*
 !.env.example
 *.md
+**/.env
+**/.env.*
+!**/.env.example
