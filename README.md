@@ -1,3 +1,22 @@
 # WorkHub
 
 > Multi-tenant office-management SaaS: every organization gets an isolated workspace for members, departments, attendance, leave and documents, with role-based permissions and an audit trail.
+
+## Run locally
+
+Prerequisites: Docker Desktop and Node.js 26 (see `.nvmrc`).
+
+    git clone <repo-url>
+    cd WorkHub
+    cp .env.example .env
+    docker compose up --build
+
+Then open <http://localhost:8080> (web) and <http://localhost:3000/api/health> (API). On Windows PowerShell use `Copy-Item .env.example .env` instead of `cp`.
+
+Everyday development uses less memory if only the database runs in Docker:
+
+    docker compose up -d postgres
+    npm ci
+    npm run dev -w apps/api
+
+Stop the compose `api` container first if you run the API on your machine; both use port 3000.
