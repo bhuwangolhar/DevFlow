@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HUSKY: '0'
+
+jobs:
+  quality:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: workhub
+          POSTGRES_PASSWORD: workhub-ci-only
+          POSTGRES_DB: workhub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U workhub -d workhub"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # A throwaway database that exists only for this job, so this is not a secret.
+      TEST_DATABASE_URL: postgresql://workhub:workhub-ci-only@localhost:5432/workhub_test
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Check migrations match the schema
+        run: |
+          if compgen -G "apps/api/src/modules/**/*.schema.ts" > /dev/null; then npm run db:generate; fi
+
+          changes="$(git status --porcelain -- apps/api/src/db/migrations)"
+          if [ -n "$changes" ]; then
+            echo "$changes"
+            echo "The schema changed without a committed migration."
+            exit 1
+          fi
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit production dependencies (non-blocking)
+        continue-on-error: true
+        run: npm audit --omit=dev
+
+  docker:
+    name: Build ${{ matrix.app }} image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, web]
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build without pushing
+        run: docker build --file apps/${{ matrix.app }}/Dockerfile --tag workhub-${{ matrix.app }}:ci .
+
+  ci-ok:
+    name: CI passed
+    # Must always run: a skipped required check would otherwise count as passing.
+    if: ${{ always() }}
+    needs: [quality, docker]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fail unless every job succeeded
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: exit 1
+
+      - name: Report success
+        run: echo "All CI jobs succeeded"
