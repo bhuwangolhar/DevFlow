@@ -1,0 +1,36 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { createApp } from './app';
+import { buildSilentLogger, buildTestEnv } from './test/helpers';
+
+const app = createApp({ env: buildTestEnv(), logger: buildSilentLogger() });
+
+describe('API documentation', () => {
+  it('documents the public endpoints from the shared schemas', async () => {
+    const res = await request(app).get('/api/openapi.json').expect(200);
+    const doc = res.body as {
+      openapi: string;
+      paths: Record<string, unknown>;
+      components: { schemas: Record<string, unknown> };
+    };
+    expect(doc.openapi).toBe('3.1.0');
+    expect(Object.keys(doc.paths).sort()).toEqual([
+      '/api/health',
+      '/api/ready',
+      '/api/v1/system/metadata/{key}',
+    ]);
+    expect(Object.keys(doc.components.schemas)).toEqual(
+      expect.arrayContaining([
+        'ErrorResponse',
+        'HealthResponse',
+        'ReadinessResponse',
+        'SystemMetadata',
+      ]),
+    );
+  });
+
+  it('serves Swagger UI', async () => {
+    const res = await request(app).get('/api/docs/').expect(200);
+    expect(res.text).toContain('swagger-ui');
+  });
+});

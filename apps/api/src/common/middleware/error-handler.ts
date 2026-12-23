@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/app-error';
 import { getRequestId } from './http-logger';
 import { toLogSafeError } from '../errors/log-safe-error';
+import type { ErrorResponse } from '@workhub/shared';
 
 interface HttpErrorDescription {
   statusCode: number;
@@ -79,5 +80,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, next: Ne
   if (statusCode >= 500) {
     req.log.error({ err: toLogSafeError(err) }, 'Unhandled error');
   }
-  res.status(statusCode).json({ error: { code, message, details, requestId: getRequestId(req) } });
+  const body: ErrorResponse = {
+    error: { code, message, details, requestId: getRequestId(req) },
+  };
+  res.status(statusCode).json(body);
 }

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
-import { appMetadata } from './system.schema';
+import { appMetadata } from './system.schemas';
 
 export type AppMetadataRow = typeof appMetadata.$inferSelect;
 

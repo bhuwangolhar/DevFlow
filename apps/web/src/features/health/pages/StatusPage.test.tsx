@@ -33,4 +33,28 @@ describe('StatusPage', () => {
     renderWith(503, {});
     expect(await screen.findByText(/waking up/)).toBeTruthy();
   });
+
+  it('shows the seed version from the typed metadata endpoint', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              url.includes('/metadata/')
+                ? { key: 'seed.version', value: '42' }
+                : { status: 'ok', uptimeSeconds: 5 },
+            ),
+            { status: 200 },
+          ),
+        ),
+      ),
+    );
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <StatusPage />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('42')).toBeTruthy();
+  });
 });
