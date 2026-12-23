@@ -90,6 +90,14 @@ $js = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl$asset"
 Assert-That ($js.StatusCode -eq 200 -and $js.Headers['Cache-Control'] -match 'immutable') 'hashed assets are cached as immutable'
 Assert-That ((Get-StatusCode "$WebUrl/assets/missing.js") -eq 404) 'a missing asset returns 404, not index.html'
 
+$spec = (Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/openapi.json").Content | ConvertFrom-Json
+Assert-That ($spec.openapi -eq '3.1.0') 'OpenAPI document is served'
+$docs = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/docs/"
+Assert-That ($docs.Content -match 'swagger-ui') 'Swagger UI is served'
+$meta = (Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/v1/system/metadata/seed.version").Content | ConvertFrom-Json
+Assert-That ($meta.value -eq '1') 'typed example endpoint returns the seeded value'
+Assert-That ((Get-StatusCode "$WebUrl/api/v1/system/metadata/nope") -eq 400) 'invalid params are rejected with 400'
+
 if ($script:failures -gt 0) {
   Write-Host "$($script:failures) check(s) failed" -ForegroundColor Red
   exit 1

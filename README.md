@@ -28,6 +28,10 @@ Stop the compose `api` container first if you run the API on your machine; both 
 
 Open <http://localhost:5173>. The dev server proxies `/api` to port 3000. Set `API_PROXY_TARGET` if the API runs elsewhere.
 
+## API docs
+
+Swagger UI is at `/api/docs` and the OpenAPI document at `/api/openapi.json`.
+
 ## Database
 
     docker compose up -d --wait postgres
