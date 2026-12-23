@@ -1,14 +1,5 @@
-import { PROJECT_SLUG } from '@workhub/shared';
-import { z } from 'zod';
-
-const errorBodySchema = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string(),
-    details: z.record(z.string(), z.unknown()).default({}),
-    requestId: z.string().optional(),
-  }),
-});
+import { errorResponseSchema, PROJECT_SLUG } from '@workhub/shared';
+import type { z } from 'zod';
 
 interface ApiErrorOptions {
   status: number;
@@ -52,7 +43,7 @@ export interface RequestOptions<T> {
 type SendOptions = Omit<RequestOptions<unknown>, 'schema'>;
 
 async function toApiError(response: Response): Promise<ApiError> {
-  const parsed = errorBodySchema.safeParse(await response.json().catch(() => null));
+  const parsed = errorResponseSchema.safeParse(await response.json().catch(() => null));
   if (parsed.success) {
     return new ApiError({ status: response.status, ...parsed.data.error });
   }

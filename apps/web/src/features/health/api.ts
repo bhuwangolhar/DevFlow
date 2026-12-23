@@ -1,8 +1,6 @@
-import { z } from 'zod';
+import { healthResponseSchema } from '@workhub/shared';
 import { api } from '@/lib/api';
 
-const healthSchema = z.object({ status: z.literal('ok'), uptimeSeconds: z.number() });
-
 export function fetchHealth(signal: AbortSignal) {
-  return api.request('/health', { schema: healthSchema, signal });
+  return api.request('/health', { schema: healthResponseSchema, signal });
 }
