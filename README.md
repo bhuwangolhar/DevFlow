@@ -1,12 +1,14 @@
 # WorkHub
 
+[![CI](https://github.com/bhuwangolhar/WorkHub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bhuwangolhar/WorkHub/actions/workflows/ci.yml)
+
 > Multi-tenant office-management SaaS: every organization gets an isolated workspace for members, departments, attendance, leave and documents, with role-based permissions and an audit trail.
 
 ## Run locally
 
 Prerequisites: Docker Desktop and Node.js 26 (see `.nvmrc`).
 
-    git clone <repo-url>
+    git clone https://github.com/bhuwangolhar/WorkHub
     cd WorkHub
     cp .env.example .env
     docker compose up --build
