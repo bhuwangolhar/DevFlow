@@ -28,3 +28,21 @@ export class NotFoundError extends AppError {
     this.name = 'NotFoundError';
   }
 }
+
+export interface ValidationIssue {
+  location: 'body' | 'query' | 'params';
+  path: string;
+  message: string;
+}
+
+export class ValidationError extends AppError {
+  constructor(issues: ValidationIssue[]) {
+    super({
+      statusCode: 400,
+      code: ERROR_CODES.VALIDATION_ERROR,
+      message: 'Request validation failed',
+      details: { issues },
+    });
+    this.name = 'ValidationError';
+  }
+}

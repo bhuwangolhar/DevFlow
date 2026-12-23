@@ -5,6 +5,7 @@ import { createHealthRouter } from './health.routes';
 import { createHealthService, type ReadinessCheck } from './health.service';
 
 export type { ReadinessCheck } from './health.service';
+export { registerHealthPaths } from './health.openapi';
 
 export interface HealthModuleDependencies {
   readinessChecks: readonly ReadinessCheck[];
