@@ -1,6 +1,6 @@
 param(
   [string]$WebUrl = 'https://workhub.bhuvangolhar.space',
-  [string]$ApiUrl = 'https://api-workhub.bhuvangolhar.space',
+  [string]$ApiUrl = 'https://api.workhub.bhuvangolhar.space',
   [int]$WakeTimeoutSeconds = 150
 )
 
