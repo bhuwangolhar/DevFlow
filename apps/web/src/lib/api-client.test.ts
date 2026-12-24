@@ -111,4 +111,14 @@ describe('api client', () => {
     expect(hooks.refresh).toHaveBeenCalledTimes(1);
     expect(calls).toHaveLength(2);
   });
+
+  it('treats an HTML page on an API call as a waking server', async () => {
+    const { client } = setup(
+      () => new Response('<html>', { status: 200, headers: { 'Content-Type': 'text/html' } }),
+    );
+    await expect(client.request('/x', { schema })).rejects.toMatchObject({
+      status: 503,
+      code: 'SERVER_WAKING',
+    });
+  });
 });

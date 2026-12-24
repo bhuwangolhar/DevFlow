@@ -110,6 +110,15 @@ export function createApiClient({
       if (refreshed) response = await send(path, options, hooks.getAccessToken());
     }
 
+    // A sleeping host can answer with an HTML "starting" page instead of JSON.
+    if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+      throw new ApiError({
+        status: 503,
+        code: 'SERVER_WAKING',
+        message: 'The server is still starting',
+      });
+    }
+
     if (!response.ok) throw await toApiError(response);
 
     const data: unknown =
