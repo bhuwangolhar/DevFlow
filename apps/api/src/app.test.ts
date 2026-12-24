@@ -123,4 +123,21 @@ describe('request logging', () => {
     });
     expect(lines).toHaveLength(0);
   });
+
+  it('logs the proxy hop count but no client IPs or query strings', async () => {
+    const { logger, lines } = buildCapturingLogger();
+    const app = createApp({ env: buildTestEnv(), logger });
+
+    await request(app)
+      .get('/api/missing?token=query-secret')
+      .set('X-Forwarded-For', '203.0.113.9, 198.51.100.7');
+
+    await vi.waitFor(() => {
+      expect(lines.length).toBeGreaterThan(0);
+    });
+    const output = lines.join('');
+    expect(output).not.toContain('203.0.113.9');
+    expect(output).not.toContain('query-secret');
+    expect(output).toContain('"forwardedHops":2');
+  });
 });
