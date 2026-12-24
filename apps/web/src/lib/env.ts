@@ -7,6 +7,18 @@ const emptyToUndefined = (value: unknown) => {
   return value;
 };
 
+function normalizeApiBaseUrl(raw: string): string {
+  if (raw.startsWith('/') && !raw.startsWith('//')) {
+    return raw.length > 1 ? raw.replace(/\/+$/, '') : raw;
+  }
+
+  const parsed = new URL(raw);
+  const trimmedPath = parsed.pathname.replace(/\/+$/, '');
+  const basePath = trimmedPath === '' || trimmedPath === '/' ? '/api' : trimmedPath;
+
+  return `${parsed.origin}${basePath}`;
+}
+
 const apiBaseUrlSchema = z.preprocess(
   emptyToUndefined,
   z
@@ -24,7 +36,7 @@ const apiBaseUrlSchema = z.preprocess(
         return false;
       }
     }, 'must be a same-origin path such as /api or an http(s) URL')
-    .transform((value) => (value.length > 1 ? value.replace(/\/+$/, '') : value)),
+    .transform(normalizeApiBaseUrl),
 );
 
 const webEnvSchema = z.object({
