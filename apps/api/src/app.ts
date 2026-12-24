@@ -31,6 +31,11 @@ export function createApp({ env, logger, readinessChecks = [], db }: AppDependen
   app.use(createCors(env.CORS_ORIGINS));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
+  app.get('/', (_req, res) => {
+    const port = (env as { PORT?: number | string }).PORT ?? process.env.PORT ?? 3000;
+    res.type('text/plain; charset=utf-8').send(`backend api running on port ${port} 🚀`);
+  });
+
   const healthModule = createHealthModule({ readinessChecks, logger });
   app.use('/', healthModule);
   app.use('/api', healthModule);
