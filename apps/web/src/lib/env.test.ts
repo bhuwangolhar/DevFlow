@@ -8,11 +8,20 @@ describe('parseWebEnv', () => {
     expect(parseWebEnv({ VITE_API_BASE_URL: '   ' }).VITE_API_BASE_URL).toBe('/api');
   });
 
-  it('accepts and normalizes http(s) origins', () => {
+  it('normalizes same-origin paths and appends /api to bare http(s) origins', () => {
+    expect(parseWebEnv({ VITE_API_BASE_URL: '/api/' }).VITE_API_BASE_URL).toBe('/api');
+    expect(
+      parseWebEnv({ VITE_API_BASE_URL: 'https://api.workhub.bhuvangolhar.space' })
+        .VITE_API_BASE_URL,
+    ).toBe('https://api.workhub.bhuvangolhar.space/api');
     expect(
       parseWebEnv({ VITE_API_BASE_URL: 'https://api.workhub.bhuvangolhar.space/' })
         .VITE_API_BASE_URL,
-    ).toBe('https://api.workhub.bhuvangolhar.space');
+    ).toBe('https://api.workhub.bhuvangolhar.space/api');
+    expect(
+      parseWebEnv({ VITE_API_BASE_URL: 'https://api.workhub.bhuvangolhar.space/api/' })
+        .VITE_API_BASE_URL,
+    ).toBe('https://api.workhub.bhuvangolhar.space/api');
   });
 
   it.each(['//api.example.com', 'ftp://api.example.com', 'not-a-url'])(
