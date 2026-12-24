@@ -31,7 +31,10 @@ export function createApp({ env, logger, readinessChecks = [], db }: AppDependen
   app.use(createCors(env.CORS_ORIGINS));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
 
-  app.use('/api', createHealthModule({ readinessChecks, logger }));
+  const healthModule = createHealthModule({ readinessChecks, logger });
+  app.use('/', healthModule);
+  app.use('/api', healthModule);
+
   app.use('/api', createDocsRouter(buildOpenApiDocument()));
   if (db) app.use('/api/v1/system', createSystemModule(db));
 
