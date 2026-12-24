@@ -1,14 +1,16 @@
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { useHealth } from '../hooks';
 import { useMetadata } from '@/features/system/hooks';
+import { useIsSlow } from '@/lib/useIsSlow';
+import { useHealth } from '../hooks';
 
 export function StatusPage() {
   const seed = useMetadata('seed.version');
   const { data, error, isPending, isError, isFetching, failureCount, refetch } = useHealth();
   const isRetrying = isFetching && failureCount > 0;
-  const wakingMessage = `Server is waking up (about 1 min). Retry ${String(failureCount)}...`;
+  const isSlow = useIsSlow(isFetching);
+  const isWaking = isRetrying || isSlow;
 
   async function checkAgain() {
     const result = await refetch();
@@ -23,15 +25,13 @@ export function StatusPage() {
     <section className="space-y-4">
       <h1 className="text-2xl font-semibold">System status</h1>
 
-      {(isPending || isRetrying) && (
+      {(isPending || isWaking) && (
         <p role="status">
-          {isRetrying
-            ? wakingMessage
-            : 'Checking the API... The first request can take a minute if the server is asleep.'}
+          {isWaking ? 'Server is waking up (about 1 min). Please wait...' : 'Checking the API...'}
         </p>
       )}
 
-      {isError && !isRetrying && (
+      {isError && !isWaking && (
         <p role="alert" className="text-destructive">
           {error.message}
         </p>
