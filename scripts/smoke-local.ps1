@@ -66,8 +66,8 @@ foreach ($service in 'api', 'web') {
   Assert-That ($uid -ne '0') "$service container runs as non-root (uid $uid)"
 }
 
-$pgUser = Get-EnvValue 'POSTGRES_USER' 'workhub'
-$pgDb = Get-EnvValue 'POSTGRES_DB' 'workhub'
+$pgUser = Get-EnvValue 'POSTGRES_USER' 'work-hub'
+$pgDb = Get-EnvValue 'POSTGRES_DB' 'work-hub'
 $pgVersion = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show server_version' | Out-String).Trim()
 Assert-That ($pgVersion -like '18.*') "postgres runs version 18 ($pgVersion)"
 $pgData = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show data_directory' | Out-String).Trim()
