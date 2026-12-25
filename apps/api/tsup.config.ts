@@ -10,7 +10,7 @@ export default defineConfig({
   sourcemap: true,
   // Keeps every entry at the root of dist/, so "./migrations" resolves from each bundle.
   splitting: false,
-  noExternal: ['@workhub/shared'],
+  noExternal: ['@devflow/shared'],
   onSuccess: async () => {
     await cp('src/db/migrations', 'dist/migrations', { recursive: true });
   },

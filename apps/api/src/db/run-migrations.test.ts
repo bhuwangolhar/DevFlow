@@ -7,7 +7,7 @@ import { getTestDatabaseUrl, withDatabaseName } from '../test/database-url';
 import { dropDatabase, ensureDatabase } from '../test/ensure-database';
 import { runMigrations } from './run-migrations';
 
-const url = withDatabaseName(getTestDatabaseUrl(), 'workhub_migrations_test');
+const url = withDatabaseName(getTestDatabaseUrl(), 'devflow_migrations_test');
 const journalPath = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   'migrations/meta/_journal.json',

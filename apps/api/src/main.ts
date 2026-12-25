@@ -3,7 +3,7 @@ import { toLogSafeError } from './common/errors/log-safe-error';
 import { createLogger } from './common/logger';
 import { createShutdownHandler } from './common/shutdown';
 import { loadEnvOrExit } from './config/load-env';
-import { createDb, createPool } from './db/client';
+import { createPool } from './db/client';
 import { createDatabaseReadinessCheck } from './db/readiness';
 import { runMigrations } from './db/run-migrations';
 
@@ -24,7 +24,6 @@ const pool = createPool({ connectionString: env.DATABASE_URL, max: env.DB_POOL_M
 const app = createApp({
   env,
   logger,
-  db: createDb(pool),
   readinessChecks: [createDatabaseReadinessCheck(pool)],
 });
 

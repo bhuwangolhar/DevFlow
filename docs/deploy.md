@@ -1,10 +1,12 @@
 # Deployment (free tier)
 
+> Status: the Neon, Render and Vercel projects exist but are not configured yet.
+
 ```mermaid
 flowchart LR
-  B[Browser] -->|workhub.bhuvangolhar.space| V[Vercel: static web]
+  B[Browser] -->|devflow.bhuvangolhar.space| V[Vercel: static web]
   V -->|/api/* rewrite| R[Render: API container]
-  R -->|pooled, workhub_app| N[(Neon Postgres 18)]
+  R -->|pooled, devflow_app| N[(Neon Postgres 18)]
   R -->|direct, owner, boot migrations| N
 ```
 
@@ -18,9 +20,9 @@ Pull request, then CI, then squash merge to `main`. Render deploys after CI pass
 | ---------------------- | ------------------------------------------- |
 | NODE_ENV               | production                                  |
 | LOG_LEVEL              | info                                        |
-| CORS_ORIGINS           | https://workhub.bhuvangolhar.space          |
+| CORS_ORIGINS           | https://devflow.bhuvangolhar.space          |
 | TRUST_PROXY            | measured `forwardedHops`                    |
-| DATABASE_URL           | pooled string, role `workhub_app` (secret)  |
+| DATABASE_URL           | pooled string, role `devflow_app` (secret)  |
 | DATABASE_DIRECT_URL    | direct string, role `neondb_owner` (secret) |
 | DB_POOL_MAX            | 5                                           |
 | RUN_MIGRATIONS_ON_BOOT | true                                        |
@@ -37,7 +39,7 @@ Render provides `PORT`. Vercel needs no variables.
 
     New-Item -ItemType Directory -Force -Path backups | Out-Null
     $url = Read-Host 'Neon direct owner string, as shown by Neon'
-    docker run --rm -v "${PWD}\backups:/backup" postgres:18.7 pg_dump --format=custom --file=/backup/workhub.dump $url
+    docker run --rm -v "${PWD}\backups:/backup" pgvector/pgvector:0.8.6-pg18-trixie pg_dump --format=custom --file=/backup/devflow.dump $url
 
 ## Keep-alive plan (built in Step 35)
 

@@ -5,15 +5,15 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797931281933,
-      "tag": "0000_uneven_captain_universe",
+      "when": 1798181338358,
+      "tag": "0000_schema_v1",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1797931514674,
-      "tag": "0001_app_metadata_updated_at",
+      "when": 1798181339294,
+      "tag": "0001_updated_at_triggers",
       "breakpoints": true
     }
   ]

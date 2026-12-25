@@ -1,0 +1,71 @@
+# Entity relationship diagram
+
+Schema v1 (Step 9). Later steps add their tables here.
+
+```mermaid
+erDiagram
+  users ||--o{ refresh_tokens : has
+  users ||--o{ projects : owns
+  users ||--o{ project_members : joins
+  projects ||--o{ project_members : has
+  projects ||--|| project_counters : numbers
+  projects ||--o{ workflow_states : has
+  projects ||--o{ labels : has
+
+  users {
+    uuid id PK
+    bigint github_id UK "null for demo users"
+    text login
+    text display_name
+    text avatar_url
+    text email
+    boolean is_demo
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  refresh_tokens {
+    uuid id PK
+    uuid user_id FK
+    uuid family_id
+    text token_hash UK
+    timestamptz expires_at
+    timestamptz revoked_at
+    timestamptz created_at
+  }
+  projects {
+    uuid id PK
+    uuid owner_id FK
+    text slug UK
+    text name
+    text description
+    text default_branch
+    text repo_url
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  project_members {
+    uuid project_id PK, FK
+    uuid user_id PK, FK
+    text role
+    timestamptz created_at
+  }
+  project_counters {
+    uuid project_id PK, FK
+    int last_number
+  }
+  workflow_states {
+    uuid id PK
+    uuid project_id FK
+    text name
+    text category
+    int position
+    timestamptz created_at
+  }
+  labels {
+    uuid id PK
+    uuid project_id FK
+    text name
+    text color
+    timestamptz created_at
+  }
+```

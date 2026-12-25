@@ -1,9 +1,9 @@
-import { ERROR_CODES, type ErrorCode } from '@workhub/shared';
+import { ERROR_CODES, type ErrorCode } from '@devflow/shared';
 import type { NextFunction, Request, Response } from 'express';
 import { AppError } from '../errors/app-error';
 import { getRequestId } from './http-logger';
 import { toLogSafeError } from '../errors/log-safe-error';
-import type { ErrorResponse } from '@workhub/shared';
+import type { ErrorResponse } from '@devflow/shared';
 
 interface HttpErrorDescription {
   statusCode: number;
