@@ -1,6 +1,6 @@
 param(
-  [string]$WebUrl = 'https://workhub.bhuvangolhar.space',
-  [string]$ApiUrl = 'https://api.workhub.bhuvangolhar.space',
+  [string]$WebUrl = 'https://devflow.bhuvangolhar.space',
+  [string]$ApiUrl = 'https://api-devflow.bhuvangolhar.space',
   [int]$WakeTimeoutSeconds = 150
 )
 
@@ -47,18 +47,16 @@ Assert-That (Wait-ForContent "$ApiUrl/api/health" '"status":"ok"') 'API health o
 Assert-That (Wait-ForContent "$WebUrl/api/ready" '"database":"ok"') 'database is reachable'
 
 $page = Get-Page $WebUrl
-Assert-That ($page -and $page.Content -match 'WorkHub') 'web root serves the app'
+Assert-That ($page -and $page.Content -match 'DevFlow') 'web root serves the app'
 Assert-That ($page -and $page.Headers['Content-Security-Policy'] -match "default-src 'self'") 'CSP header is set'
 Assert-That ($page -and $page.Headers['X-Content-Type-Options'] -eq 'nosniff') 'nosniff header is set'
 
 $spa = Get-Page "$WebUrl/login"
-Assert-That ($spa -and $spa.Content -match 'WorkHub') 'client routes fall back to index.html'
+Assert-That ($spa -and $spa.Content -match 'DevFlow') 'client routes fall back to index.html'
 
 $docs = Get-Page "$WebUrl/api/docs/"
 Assert-That ($docs -and $docs.Content -match 'swagger-ui') 'Swagger UI works through the rewrite'
 
-$meta = Get-Page "$WebUrl/api/v1/system/metadata/seed.version"
-Assert-That ($meta -and $meta.Content -match '"value":"1"') 'seeded value is served'
 Assert-That ((Get-StatusCode "$WebUrl/api/nope") -eq 404) 'unknown API paths reach the API, not the SPA'
 
 if ($script:failures -gt 0) {

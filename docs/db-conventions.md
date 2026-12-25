@@ -3,7 +3,7 @@
 ## Naming
 
 - Tables are plural snake_case; columns are snake_case. TypeScript uses camelCase (`casing: 'snake_case'`).
-- Primary key: `id uuid default gen_random_uuid()`. Exception: `app_metadata` is a key/value table.
+- Primary key: `id uuid default gen_random_uuid()`. Exceptions: join and counter tables (`project_members`, `project_counters`).
 - Foreign keys are `<singular>_id`. Booleans are `is_*` or `has_*`. Money is integer paise.
 - Enums are `text` plus a `CHECK`.
 - Name every constraint and index: `pk_`, `fk_<table>_<col>`, `uq_<table>_<cols>`, `idx_<table>_<cols>`, `ck_<table>_<rule>`.
@@ -16,6 +16,8 @@
 - Never edit an applied migration. Each has a hand-written down file in `src/db/down/`.
 
 ## Access
+
+- A module imports another module only through its `index.ts`; `*.schema.ts` files may import each other for foreign keys.
 
 - Only repositories query tables. Use the query builder with explicit joins, not Relational Queries.
 - Transactions go through `unitOfWork`. Repositories accept a database or a transaction.

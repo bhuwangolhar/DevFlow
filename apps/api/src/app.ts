@@ -7,9 +7,7 @@ import { createHttpLogger } from './common/middleware/http-logger';
 import { notFoundHandler } from './common/middleware/not-found';
 import { createDocsRouter } from './common/openapi/docs-router';
 import type { Env } from './config/env';
-import type { Database } from './db/client';
 import { createHealthModule, type ReadinessCheck } from './modules/health';
-import { createSystemModule } from './modules/system';
 import { buildOpenApiDocument } from './openapi';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -18,10 +16,9 @@ export interface AppDependencies {
   env: Env;
   logger: Logger;
   readinessChecks?: readonly ReadinessCheck[];
-  db?: Database;
 }
 
-export function createApp({ env, logger, readinessChecks = [], db }: AppDependencies): Express {
+export function createApp({ env, logger, readinessChecks = [] }: AppDependencies): Express {
   const app = express();
 
   app.set('trust proxy', env.TRUST_PROXY);
@@ -41,7 +38,6 @@ export function createApp({ env, logger, readinessChecks = [], db }: AppDependen
   app.use('/api', healthModule);
 
   app.use('/api', createDocsRouter(buildOpenApiDocument()));
-  if (db) app.use('/api/v1/system', createSystemModule(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

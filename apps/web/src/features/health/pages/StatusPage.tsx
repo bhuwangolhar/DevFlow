@@ -1,12 +1,10 @@
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { useMetadata } from '@/features/system/hooks';
 import { useIsSlow } from '@/lib/useIsSlow';
 import { useHealth } from '../hooks';
 
 export function StatusPage() {
-  const seed = useMetadata('seed.version');
   const { data, error, isPending, isError, isFetching, failureCount, refetch } = useHealth();
   const isRetrying = isFetching && failureCount > 0;
   const isSlow = useIsSlow(isFetching);
@@ -47,12 +45,6 @@ export function StatusPage() {
             <TableRow>
               <TableHead scope="row">Uptime</TableHead>
               <TableCell>{data.uptimeSeconds} s</TableCell>
-            </TableRow>
-            <TableRow>
-              <TableHead scope="row">Seed version</TableHead>
-              <TableCell>
-                {seed.data?.value ?? (seed.isPending ? 'loading...' : 'unavailable')}
-              </TableCell>
             </TableRow>
           </TableBody>
         </Table>

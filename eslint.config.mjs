@@ -28,6 +28,25 @@ export default defineConfig(
     },
   },
   {
+    // A module may use another module only through its index.ts (A5).
+    // Schema files are exempt: foreign keys need the referenced table.
+    files: ['apps/api/src/modules/**/*.ts'],
+    ignores: ['**/*.schema.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.\\./(?!\\.\\./)[^/]+/',
+              message: 'Import another module through its index.ts only.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
   },

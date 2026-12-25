@@ -1,5 +1,5 @@
 {
-  "name": "workhub",
+  "name": "devflow",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -23,9 +23,9 @@
     "format:check": "prettier --check .",
     "verify": "npm run lint && npm run typecheck && npm run format:check",
     "prepare": "husky || true",
-    "db:generate": "npm run db:generate -w @workhub/api",
-    "db:migrate": "npm run db:migrate -w @workhub/api",
-    "db:seed": "npm run db:seed -w @workhub/api"
+    "db:generate": "npm run db:generate -w @devflow/api",
+    "db:migrate": "npm run db:migrate -w @devflow/api",
+    "db:seed": "npm run db:seed -w @devflow/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

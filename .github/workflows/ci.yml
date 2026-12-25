@@ -22,21 +22,21 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:18.7
+        image: pgvector/pgvector:0.8.6-pg18-trixie
         env:
-          POSTGRES_USER: work-hub
-          POSTGRES_PASSWORD: work-hub-ci-only
-          POSTGRES_DB: work-hub
+          POSTGRES_USER: devflow
+          POSTGRES_PASSWORD: devflow-ci-only
+          POSTGRES_DB: devflow
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U work-hub -d work-hub"
+          --health-cmd "pg_isready -U devflow -d devflow"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
     env:
       # A throwaway database that exists only for this job, so this is not a secret.
-      TEST_DATABASE_URL: postgresql://work-hub:work-hub-ci-only@localhost:5432/workhub-test
+      TEST_DATABASE_URL: postgresql://devflow:devflow-ci-only@localhost:5432/devflow_test
     steps:
       - name: Check out
         uses: actions/checkout@v7.0.1
@@ -97,7 +97,7 @@ jobs:
           persist-credentials: false
 
       - name: Build without pushing
-        run: docker build --file apps/${{ matrix.app }}/Dockerfile --tag workhub-${{ matrix.app }}:ci .
+        run: docker build --file apps/${{ matrix.app }}/Dockerfile --tag devflow-${{ matrix.app }}:ci .
 
   ci-ok:
     name: CI passed

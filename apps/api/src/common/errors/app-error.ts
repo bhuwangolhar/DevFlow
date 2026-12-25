@@ -1,4 +1,4 @@
-import { ERROR_CODES, type ErrorCode } from '@workhub/shared';
+import { ERROR_CODES, type ErrorCode } from '@devflow/shared';
 
 export interface AppErrorOptions {
   statusCode: number;

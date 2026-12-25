@@ -14,18 +14,9 @@ describe('API documentation', () => {
       components: { schemas: Record<string, unknown> };
     };
     expect(doc.openapi).toBe('3.1.0');
-    expect(Object.keys(doc.paths).sort()).toEqual([
-      '/api/health',
-      '/api/ready',
-      '/api/v1/system/metadata/{key}',
-    ]);
+    expect(Object.keys(doc.paths).sort()).toEqual(['/api/health', '/api/ready']);
     expect(Object.keys(doc.components.schemas)).toEqual(
-      expect.arrayContaining([
-        'ErrorResponse',
-        'HealthResponse',
-        'ReadinessResponse',
-        'SystemMetadata',
-      ]),
+      expect.arrayContaining(['HealthResponse', 'ReadinessResponse']),
     );
   });
 

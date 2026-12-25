@@ -1,4 +1,4 @@
-import { healthResponseSchema } from '@workhub/shared';
+import { healthResponseSchema } from '@devflow/shared';
 import { api } from '@/lib/api';
 
 export function fetchHealth(signal: AbortSignal) {

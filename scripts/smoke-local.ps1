@@ -55,19 +55,19 @@ Assert-That ((($ready.Content | ConvertFrom-Json).status) -eq 'ready') 'web prox
 Assert-That ((Get-StatusCode "$WebUrl/api/nope") -eq 404) 'unknown API route returns 404 through web'
 
 $page = Invoke-WebRequest -UseBasicParsing -Uri $WebUrl
-Assert-That ($page.StatusCode -eq 200 -and $page.Content -match 'WorkHub') 'web serves the HTML page'
+Assert-That ($page.StatusCode -eq 200 -and $page.Content -match 'DevFlow') 'web serves the HTML page'
 Assert-That ($page.Headers['X-Content-Type-Options'] -eq 'nosniff') 'web sets security headers'
 
-$spa = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/members"
-Assert-That ($spa.StatusCode -eq 200 -and $spa.Content -match 'WorkHub') 'web falls back to index.html for client routes'
+$spa = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/projects"
+Assert-That ($spa.StatusCode -eq 200 -and $spa.Content -match 'DevFlow') 'web falls back to index.html for client routes'
 
 foreach ($service in 'api', 'web') {
   $uid = (docker compose exec -T $service id -u | Out-String).Trim()
   Assert-That ($uid -ne '0') "$service container runs as non-root (uid $uid)"
 }
 
-$pgUser = Get-EnvValue 'POSTGRES_USER' 'work-hub'
-$pgDb = Get-EnvValue 'POSTGRES_DB' 'work-hub'
+$pgUser = Get-EnvValue 'POSTGRES_USER' 'devflow'
+$pgDb = Get-EnvValue 'POSTGRES_DB' 'devflow'
 $pgVersion = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show server_version' | Out-String).Trim()
 Assert-That ($pgVersion -like '18.*') "postgres runs version 18 ($pgVersion)"
 $pgData = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'show data_directory' | Out-String).Trim()
@@ -81,8 +81,8 @@ Assert-That ([int]$migrations -ge 2) "migrations are applied ($migrations)"
 
 docker compose exec -T api node dist/seed.js | Out-Null
 Assert-That ($LASTEXITCODE -eq 0) 'seed runs inside the api container'
-$seed = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'select value from app_metadata where key = ''seed.version''' | Out-String).Trim()
-Assert-That ($seed -eq '1') "seed row exists ($seed)"
+$seed = (docker compose exec -T postgres psql -U $pgUser -d $pgDb -tAc 'select count(*) from projects where slug = ''sandbox''' | Out-String).Trim()
+Assert-That ($seed -eq '1') "sandbox project is seeded ($seed)"
 
 $asset = [regex]::Match($page.Content, '/assets/[^"]+\.js').Value
 Assert-That ($asset.Length -gt 0) 'index.html references a built JS bundle'
@@ -94,9 +94,6 @@ $spec = (Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/openapi.json").Con
 Assert-That ($spec.openapi -eq '3.1.0') 'OpenAPI document is served'
 $docs = Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/docs/"
 Assert-That ($docs.Content -match 'swagger-ui') 'Swagger UI is served'
-$meta = (Invoke-WebRequest -UseBasicParsing -Uri "$WebUrl/api/v1/system/metadata/seed.version").Content | ConvertFrom-Json
-Assert-That ($meta.value -eq '1') 'typed example endpoint returns the seeded value'
-Assert-That ((Get-StatusCode "$WebUrl/api/v1/system/metadata/nope") -eq 400) 'invalid params are rejected with 400'
 
 if ($script:failures -gt 0) {
   Write-Host "$($script:failures) check(s) failed" -ForegroundColor Red

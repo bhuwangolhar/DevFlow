@@ -12,10 +12,10 @@ RUN npm ci
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN npm run build -w @workhub/api
+RUN npm run build -w @devflow/api
 
 FROM base AS prod-deps
-RUN npm ci --omit=dev -w @workhub/api
+RUN npm ci --omit=dev -w @devflow/api
 
 FROM node:26.15.1-slim AS runtime
 ENV NODE_ENV=production
