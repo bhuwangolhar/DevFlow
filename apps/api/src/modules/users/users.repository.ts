@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import { users } from './users.schema';
 
@@ -7,8 +7,49 @@ export interface DemoUserInput {
   displayName: string;
 }
 
+export type UserRow = typeof users.$inferSelect;
+
+export interface GitHubUserInput {
+  githubId: number;
+  login: string;
+  displayName: string;
+  avatarUrl: string | null;
+  email: string | null;
+}
+
 export function createUsersRepository(db: DbExecutor) {
   return {
+    async findById(id: string): Promise<UserRow | undefined> {
+      const rows = await db.select().from(users).where(eq(users.id, id)).limit(1);
+      return rows[0];
+    },
+
+    async findDemoByLogin(login: string): Promise<UserRow | undefined> {
+      const rows = await db
+        .select()
+        .from(users)
+        .where(and(eq(users.login, login), eq(users.isDemo, true)))
+        .limit(1);
+      return rows[0];
+    },
+
+    /** One atomic statement, so two simultaneous first sign-ins cannot create two users. */
+    async upsertGitHubUser(input: GitHubUserInput): Promise<UserRow> {
+      const { login, displayName, avatarUrl, email } = input;
+      const rows = await db
+        .insert(users)
+        .values(input)
+        .onConflictDoUpdate({
+          target: users.githubId,
+          // A failed email lookup must not erase the stored address.
+          set: { login, displayName, avatarUrl, ...(email === null ? {} : { email }) },
+        })
+        .returning();
+      const row = rows[0];
+      if (!row) throw new Error('Upsert returned no row');
+      return row;
+    },
+
     async upsertDemoUser({ login, displayName }: DemoUserInput) {
       const rows = await db
         .insert(users)

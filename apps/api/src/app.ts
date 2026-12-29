@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
@@ -7,6 +8,8 @@ import { createHttpLogger } from './common/middleware/http-logger';
 import { notFoundHandler } from './common/middleware/not-found';
 import { createDocsRouter } from './common/openapi/docs-router';
 import type { Env } from './config/env';
+import type { Database } from './db/client';
+import { createAuthModule, type GitHubClient } from './modules/auth';
 import { createHealthModule, type ReadinessCheck } from './modules/health';
 import { buildOpenApiDocument } from './openapi';
 
@@ -16,9 +19,18 @@ export interface AppDependencies {
   env: Env;
   logger: Logger;
   readinessChecks?: readonly ReadinessCheck[];
+  db?: Database;
+  /** Absent when no OAuth app is configured. */
+  github?: GitHubClient | undefined;
 }
 
-export function createApp({ env, logger, readinessChecks = [] }: AppDependencies): Express {
+export function createApp({
+  env,
+  logger,
+  readinessChecks = [],
+  db,
+  github,
+}: AppDependencies): Express {
   const app = express();
 
   app.set('trust proxy', env.TRUST_PROXY);
@@ -27,6 +39,7 @@ export function createApp({ env, logger, readinessChecks = [] }: AppDependencies
   app.use(helmet());
   app.use(createCors(env.CORS_ORIGINS));
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.use(cookieParser(env.COOKIE_SECRET));
 
   app.get('/', (_req, res) => {
     const port = (env as { PORT?: number | string }).PORT ?? process.env.PORT ?? 3000;
@@ -38,6 +51,8 @@ export function createApp({ env, logger, readinessChecks = [] }: AppDependencies
   app.use('/api', healthModule);
 
   app.use('/api', createDocsRouter(buildOpenApiDocument()));
+
+  if (db) app.use('/api/v1/auth', createAuthModule({ db, env, logger, github }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

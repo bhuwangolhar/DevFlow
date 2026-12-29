@@ -14,9 +14,24 @@ describe('API documentation', () => {
       components: { schemas: Record<string, unknown> };
     };
     expect(doc.openapi).toBe('3.1.0');
-    expect(Object.keys(doc.paths).sort()).toEqual(['/api/health', '/api/ready']);
+    expect(Object.keys(doc.paths).sort()).toEqual([
+      '/api/health',
+      '/api/ready',
+      '/api/v1/auth/demo',
+      '/api/v1/auth/github/callback',
+      '/api/v1/auth/github/start',
+      '/api/v1/auth/logout',
+      '/api/v1/auth/me',
+      '/api/v1/auth/refresh',
+    ]);
     expect(Object.keys(doc.components.schemas)).toEqual(
-      expect.arrayContaining(['HealthResponse', 'ReadinessResponse']),
+      expect.arrayContaining([
+        'ErrorResponse',
+        'HealthResponse',
+        'ReadinessResponse',
+        'Session',
+        'User',
+      ]),
     );
   });
 
