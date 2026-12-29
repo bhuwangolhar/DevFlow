@@ -24,6 +24,14 @@ const booleanFlag = z
   .default('false')
   .transform((value) => value === 'true');
 
+// Compose passes unset variables through as empty strings.
+const optionalString = z
+  .string()
+  .optional()
+  .transform((value) => (value === '' ? undefined : value));
+
+const secret = z.string().min(32, 'must be at least 32 characters');
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -35,6 +43,20 @@ export const envSchema = z
     DATABASE_DIRECT_URL: postgresUrl.optional(),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(10).default(5),
     RUN_MIGRATIONS_ON_BOOT: booleanFlag,
+    // The origin the browser sees: used for the OAuth callback and the redirect after sign-in.
+    APP_ORIGIN: z
+      .url({ protocol: /^https?$/ })
+      .default('http://localhost:5173')
+      .transform((value) => new URL(value).origin),
+    JWT_ACCESS_SECRET: secret,
+    COOKIE_SECRET: secret,
+    GITHUB_CLIENT_ID: optionalString,
+    GITHUB_CLIENT_SECRET: optionalString,
+    DEMO_MODE: booleanFlag,
+  })
+  .refine((env) => Boolean(env.GITHUB_CLIENT_ID) === Boolean(env.GITHUB_CLIENT_SECRET), {
+    path: ['GITHUB_CLIENT_SECRET'],
+    message: 'set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither',
   })
   .transform((env) => ({
     ...env,

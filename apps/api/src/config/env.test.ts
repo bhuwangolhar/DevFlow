@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EnvValidationError, parseEnv } from './env';
 
 const DATABASE_URL = 'postgresql://user:pw@localhost:5432/app';
-const parse = (extra: NodeJS.ProcessEnv = {}) => parseEnv({ DATABASE_URL, ...extra });
+const SECRETS = { JWT_ACCESS_SECRET: 'a'.repeat(32), COOKIE_SECRET: 'b'.repeat(32) };
+const parse = (extra: NodeJS.ProcessEnv = {}) => parseEnv({ DATABASE_URL, ...SECRETS, ...extra });
 
 describe('parseEnv', () => {
-  it('applies defaults when only DATABASE_URL is set', () => {
+  it('applies defaults when only the required variables are set', () => {
     expect(parse()).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
@@ -16,6 +17,9 @@ describe('parseEnv', () => {
       DATABASE_DIRECT_URL: DATABASE_URL,
       DB_POOL_MAX: 5,
       RUN_MIGRATIONS_ON_BOOT: false,
+      APP_ORIGIN: 'http://localhost:5173',
+      ...SECRETS,
+      DEMO_MODE: false,
     });
   });
 
@@ -66,6 +70,12 @@ describe('parseEnv', () => {
     expect(parse({ RUN_MIGRATIONS_ON_BOOT: 'false' }).RUN_MIGRATIONS_ON_BOOT).toBe(false);
     expect(parse({ RUN_MIGRATIONS_ON_BOOT: 'true' }).RUN_MIGRATIONS_ON_BOOT).toBe(true);
     expect(() => parse({ RUN_MIGRATIONS_ON_BOOT: 'yes' })).toThrow(/RUN_MIGRATIONS_ON_BOOT/);
+  });
+
+  it('rejects short secrets and a half-configured OAuth app', () => {
+    expect(() => parse({ JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() => parse({ GITHUB_CLIENT_ID: 'id' })).toThrow(/GITHUB_CLIENT_SECRET/);
+    expect(parse({ GITHUB_CLIENT_ID: '' }).GITHUB_CLIENT_ID).toBeUndefined();
   });
 
   it('limits the pool size', () => {

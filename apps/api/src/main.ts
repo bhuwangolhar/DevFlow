@@ -3,9 +3,10 @@ import { toLogSafeError } from './common/errors/log-safe-error';
 import { createLogger } from './common/logger';
 import { createShutdownHandler } from './common/shutdown';
 import { loadEnvOrExit } from './config/load-env';
-import { createPool } from './db/client';
+import { createDb, createPool } from './db/client';
 import { createDatabaseReadinessCheck } from './db/readiness';
 import { runMigrations } from './db/run-migrations';
+import { createGitHubClient } from './modules/auth';
 
 const env = loadEnvOrExit();
 const logger = createLogger(env);
@@ -21,9 +22,18 @@ if (env.RUN_MIGRATIONS_ON_BOOT) {
 }
 
 const pool = createPool({ connectionString: env.DATABASE_URL, max: env.DB_POOL_MAX, logger });
+const github =
+  env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+    ? createGitHubClient({
+        clientId: env.GITHUB_CLIENT_ID,
+        clientSecret: env.GITHUB_CLIENT_SECRET,
+      })
+    : undefined;
 const app = createApp({
   env,
   logger,
+  db: createDb(pool),
+  github,
   readinessChecks: [createDatabaseReadinessCheck(pool)],
 });
 

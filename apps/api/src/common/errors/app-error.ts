@@ -29,6 +29,31 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Authentication required') {
+    super({ statusCode: 401, code: ERROR_CODES.UNAUTHORIZED, message });
+    this.name = 'UnauthorizedError';
+  }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = 'Not allowed') {
+    super({ statusCode: 403, code: ERROR_CODES.FORBIDDEN, message });
+    this.name = 'ForbiddenError';
+  }
+}
+
+export class RateLimitedError extends AppError {
+  constructor() {
+    super({
+      statusCode: 429,
+      code: ERROR_CODES.RATE_LIMITED,
+      message: 'Too many requests, try again later',
+    });
+    this.name = 'RateLimitedError';
+  }
+}
+
 export interface ValidationIssue {
   location: 'body' | 'query' | 'params';
   path: string;

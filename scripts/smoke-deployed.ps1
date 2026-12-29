@@ -1,6 +1,6 @@
 param(
   [string]$WebUrl = 'https://devflow.bhuvangolhar.space',
-  [string]$ApiUrl = 'https://api-devflow.bhuvangolhar.space',
+  [string]$ApiUrl = 'https://api.devflow.bhuvangolhar.space',
   [int]$WakeTimeoutSeconds = 150
 )
 
@@ -57,6 +57,7 @@ Assert-That ($spa -and $spa.Content -match 'DevFlow') 'client routes fall back t
 $docs = Get-Page "$WebUrl/api/docs/"
 Assert-That ($docs -and $docs.Content -match 'swagger-ui') 'Swagger UI works through the rewrite'
 
+Assert-That ((Get-StatusCode "$WebUrl/api/v1/auth/me") -eq 401) 'auth/me rejects an anonymous caller'
 Assert-That ((Get-StatusCode "$WebUrl/api/nope") -eq 404) 'unknown API paths reach the API, not the SPA'
 
 if ($script:failures -gt 0) {
