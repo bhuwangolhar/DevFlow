@@ -6,7 +6,7 @@ import type { ProjectRole, TokenScope } from '@devflow/shared';
  */
 export interface Policy {
   /** 'public': no sign-in. 'user': any signed-in user. A role: that project role or higher. */
-  needs: 'public' | 'user' | ProjectRole;
+  needs: 'public' | 'user' | 'admin' | ProjectRole;
   /** The API token scope that opens the route. Without it, tokens are refused. */
   scope?: TokenScope;
   /** A token is required, and a signed-in session is refused. */
@@ -15,6 +15,8 @@ export interface Policy {
 
 const open: Policy = { needs: 'public' };
 const user: Policy = { needs: 'user' };
+/** A login listed in ADMIN_LOGINS. Everyone else is told there is nothing there. */
+const admin: Policy = { needs: 'admin' };
 const role = (needs: ProjectRole, scope?: TokenScope): Policy => ({
   needs,
   ...(scope && { scope }),
@@ -38,6 +40,10 @@ export const ROUTE_POLICY: Record<string, Policy> = {
   'POST /api/v1/auth/refresh': open,
   'POST /api/v1/auth/logout': open,
   'GET /api/v1/auth/me': user,
+
+  'GET /api/v1/admin/status': user,
+  'GET /api/v1/admin/jobs': admin,
+  'POST /api/v1/admin/jobs/:id/retry': admin,
 
   'GET /api/v1/me/tokens': user,
   'POST /api/v1/me/tokens': user,

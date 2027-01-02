@@ -17,6 +17,9 @@ describe('API documentation', () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       '/api/health',
       '/api/ready',
+      '/api/v1/admin/jobs',
+      '/api/v1/admin/jobs/{id}/retry',
+      '/api/v1/admin/status',
       '/api/v1/auth/demo',
       '/api/v1/auth/github/callback',
       '/api/v1/auth/github/start',

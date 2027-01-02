@@ -33,7 +33,7 @@ const routes = Object.entries(ROUTE_POLICY).map(([route, policy]) => {
 });
 const protectedRoutes = routes.filter(({ policy }) => policy.needs !== 'public');
 const isProject = (policy: Policy): policy is Policy & { needs: ProjectRole } =>
-  policy.needs !== 'public' && policy.needs !== 'user';
+  policy.needs !== 'public' && policy.needs !== 'user' && policy.needs !== 'admin';
 const projectRoutes = routes.filter(({ policy }) => isProject(policy));
 
 interface ErrorBody {
@@ -77,6 +77,15 @@ describe('project roles', () => {
     expect([401, 403]).not.toContain(res.status);
     expect((res.body as ErrorBody).error?.message).not.toBe('Project not found');
   });
+});
+
+describe('admin routes', () => {
+  it.each(routes.filter(({ policy }) => policy.needs === 'admin'))(
+    '$route is hidden from everyone else, project owners included',
+    async ({ method, path }) => {
+      await fx.call(method, fill(path, fx.project.id), fx.owner.auth).expect(404);
+    },
+  );
 });
 
 describe('API tokens', () => {

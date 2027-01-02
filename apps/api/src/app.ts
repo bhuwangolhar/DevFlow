@@ -17,6 +17,8 @@ import { createIssuesModule } from './modules/issues';
 import { createProjectsModule } from './modules/projects';
 import { createBranchProtectionModule, createPullsModule } from './modules/pulls';
 import { createWebhooksModule } from './modules/webhooks';
+import { createJobHandlers } from './job-handlers';
+import { createAdminModule } from './modules/admin';
 import { buildOpenApiDocument } from './openapi';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -72,6 +74,10 @@ export function createApp({
     app.use(
       '/api/v1/projects/:projectId/branch-protection',
       createBranchProtectionModule({ db, access }),
+    );
+    app.use(
+      '/api/v1/admin',
+      createAdminModule({ db, env, access, handlers: createJobHandlers(env, db) }),
     );
     app.use('/api/v1/projects/:projectId/webhooks', createWebhooksModule({ db, env, access }));
     app.use('/api/v1/projects/:projectId/pulls', createPullsModule({ db, access }));

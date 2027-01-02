@@ -132,6 +132,34 @@ export function createWebhooksRepository(db: DbExecutor) {
       return rows.length > 0;
     },
 
+    /** For a delivery whose job will not run again. Redeliver can start it afresh. */
+    async abandon(deliveryId: string, attempt: number, reason: string): Promise<void> {
+      await db
+        .update(webhookDeliveries)
+        .set({ status: 'dead', responseSnippet: reason, nextAttemptAt: null })
+        .where(
+          and(
+            eq(webhookDeliveries.id, deliveryId),
+            eq(webhookDeliveries.status, 'pending'),
+            eq(webhookDeliveries.attempts, attempt),
+          ),
+        );
+    },
+
+    /** Undoes abandon when the job itself is queued again. */
+    async revive(deliveryId: string, attempt: number): Promise<void> {
+      await db
+        .update(webhookDeliveries)
+        .set({ status: 'pending', responseSnippet: null })
+        .where(
+          and(
+            eq(webhookDeliveries.id, deliveryId),
+            eq(webhookDeliveries.status, 'dead'),
+            eq(webhookDeliveries.attempts, attempt),
+          ),
+        );
+    },
+
     async findDelivery(
       subscriptionId: string,
       deliveryId: string,
