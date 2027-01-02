@@ -20,6 +20,8 @@ describe('parseEnv', () => {
       APP_ORIGIN: 'http://localhost:5173',
       ...SECRETS,
       DEMO_MODE: false,
+      RUN_WORKER_IN_API: false,
+      JOB_POLL_MS: 2000,
     });
   });
 

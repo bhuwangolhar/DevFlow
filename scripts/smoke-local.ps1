@@ -42,6 +42,9 @@ foreach ($service in 'postgres', 'api', 'web') {
   Assert-That ($health -eq 'healthy') "$service container is healthy"
 }
 
+$workerId = docker compose ps -q --status running worker
+Assert-That ([bool]$workerId) 'worker container is running'
+
 $api = Invoke-WebRequest -UseBasicParsing -Uri "$ApiUrl/api/health"
 Assert-That ($api.StatusCode -eq 200) 'API /api/health returns 200 directly'
 Assert-That ($api.Headers['X-Request-Id'] -match '^[0-9a-f-]{36}$') 'API sets an X-Request-Id'
