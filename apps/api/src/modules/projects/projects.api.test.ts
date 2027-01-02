@@ -102,6 +102,16 @@ describe('access control', () => {
     await addMember('third', 'viewer', other.auth).expect(addStatus);
   });
 
+  it('lists workflow states in board order', async () => {
+    const { app, owner, url } = await setup();
+    const res = await request(app).get(`${url}/states`).set('Authorization', owner.auth);
+    expect((res.body as { items: { name: string }[] }).items.map((item) => item.name)).toEqual([
+      'To do',
+      'In progress',
+      'Done',
+    ]);
+  });
+
   it('updates only the fields that were sent', async () => {
     const { app, owner, url } = await setup();
     const res = await request(app)

@@ -13,6 +13,7 @@ import {
   projectSchema,
   updateMemberSchema,
   updateProjectSchema,
+  workflowStateListSchema,
 } from '@devflow/shared';
 import type { z } from 'zod';
 import { jsonContent } from '../../common/openapi/json-content';
@@ -99,6 +100,14 @@ const operations: Operation[] = [
     summary: 'Remove a member (owner)',
     status: 204,
     params: member,
+  },
+  {
+    method: 'get',
+    path: `${one}/states`,
+    summary: 'List workflow states (viewer)',
+    status: 200,
+    params: project,
+    response: workflowStateListSchema,
   },
   {
     method: 'get',

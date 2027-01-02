@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ASSIGNABLE_ROLES, PROJECT_ROLES } from '../domain';
+import { ASSIGNABLE_ROLES, PROJECT_ROLES, STATE_CATEGORIES } from '../domain';
 
 const name = z.string().trim().min(1).max(100);
 const description = z.string().trim().max(2000);
@@ -70,6 +70,20 @@ export const updateMemberSchema = z
   .object({ role: z.enum(ASSIGNABLE_ROLES) })
   .meta({ id: 'UpdateMember' });
 
+export const workflowStateSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    category: z.enum(STATE_CATEGORIES),
+    position: z.number().int(),
+  })
+  .meta({ id: 'WorkflowState' });
+
+export const workflowStateListSchema = z
+  .object({ items: z.array(workflowStateSchema) })
+  .meta({ id: 'WorkflowStateList' });
+
+export type WorkflowState = z.infer<typeof workflowStateSchema>;
 export type CreateProject = z.infer<typeof createProjectSchema>;
 export type UpdateProject = z.infer<typeof updateProjectSchema>;
 export type Project = z.infer<typeof projectSchema>;

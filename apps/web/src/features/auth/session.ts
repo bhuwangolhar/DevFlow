@@ -1,12 +1,23 @@
+import type { User } from '@devflow/shared';
 import { createContext, useContext } from 'react';
 
 export interface Session {
-  isAuthenticated: boolean;
+  status: 'loading' | 'authenticated' | 'anonymous' | 'error';
+  user: User | null;
+  signInDemo: () => Promise<void>;
+  signOut: () => Promise<void>;
+  retry: () => void;
 }
 
-/** Always signed out until Step 13 provides a real session. UX only: the API enforces access. */
-export const SessionContext = createContext<Session>({ isAuthenticated: false });
+const unavailable = () => Promise.reject(new Error('SessionProvider is missing'));
 
-export function useSession(): Session {
-  return useContext(SessionContext);
-}
+/** UX only: the API enforces access. */
+export const SessionContext = createContext<Session>({
+  status: 'anonymous',
+  user: null,
+  signInDemo: unavailable,
+  signOut: unavailable,
+  retry: () => undefined,
+});
+
+export const useSession = (): Session => useContext(SessionContext);

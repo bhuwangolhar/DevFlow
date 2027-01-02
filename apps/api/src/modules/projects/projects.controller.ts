@@ -37,6 +37,11 @@ export function createProjectsController(service: ProjectsService) {
       res.status(200).json({ items: await service.listMembers(projectId) });
     },
 
+    listStates: async (_req: Request, res: Response): Promise<void> => {
+      const { projectId } = getMembership(res);
+      res.status(200).json({ items: await service.listStates(projectId) });
+    },
+
     addMember: async (req: Request, res: Response): Promise<void> => {
       const { projectId, userId } = getMembership(res);
       const { body } = addMemberRequest.data(req);
