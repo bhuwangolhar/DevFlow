@@ -1,0 +1,176 @@
+import type {
+  CreateIssue,
+  Issue,
+  IssueListQuery,
+  UpdateIssue,
+  User,
+  UserSummary,
+} from '@devflow/shared';
+import { generateKeyBetween } from 'fractional-indexing';
+import { NotFoundError, UnprocessableError } from '../../common/errors/app-error';
+import { decodeCursor, encodeCursor } from '../../common/pagination';
+import { createUnitOfWork, type DbExecutor } from '../../common/unit-of-work';
+import type { Database } from '../../db/client';
+import { createProjectCatalog } from '../projects';
+import { createUsersService } from '../users';
+import { createIssuesRepository, type IssueRow } from './issues.repository';
+
+const notFound = () => new NotFoundError('Issue not found');
+
+const summary = ({ id, login, displayName, avatarUrl }: User): UserSummary => ({
+  id,
+  login,
+  displayName,
+  avatarUrl,
+});
+
+export function createIssuesService(db: Database) {
+  const unitOfWork = createUnitOfWork(db);
+
+  /** Loads everything for a page of issues in a fixed number of queries (no N+1). */
+  async function toDtos(executor: DbExecutor, projectId: string, rows: IssueRow[]) {
+    const catalog = createProjectCatalog(executor);
+    const links = await createIssuesRepository(executor).listLabelLinks(rows.map((row) => row.id));
+    const states = new Map((await catalog.listStates(projectId)).map((state) => [state.id, state]));
+    const labels = await catalog.listLabels(projectId);
+    const userIds = rows.flatMap((row) => [row.reporterId, row.assigneeId ?? []].flat());
+    const people = await createUsersService(executor).findByIds([...new Set(userIds)]);
+    const users = new Map(people.map((user) => [user.id, summary(user)]));
+
+    return rows.map((row): Issue => {
+      const state = states.get(row.stateId);
+      const reporter = users.get(row.reporterId);
+      if (!state || !reporter) throw new Error(`Issue ${row.id} has a dangling reference`);
+      const ids = new Set(
+        links.filter((link) => link.issueId === row.id).map((link) => link.labelId),
+      );
+      return {
+        id: row.id,
+        number: row.number,
+        title: row.title,
+        body: row.body,
+        priority: row.priority,
+        state: { id: state.id, name: state.name, category: state.category },
+        labels: labels.filter((label) => ids.has(label.id)),
+        assignee: (row.assigneeId && users.get(row.assigneeId)) || null,
+        reporter,
+        boardRank: row.boardRank,
+        closedAt: row.closedAt?.toISOString() ?? null,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      };
+    });
+  }
+
+  async function toDto(executor: DbExecutor, row: IssueRow): Promise<Issue> {
+    const [dto] = await toDtos(executor, row.projectId, [row]);
+    if (!dto) throw new Error('Issue mapping failed');
+    return dto;
+  }
+
+  async function checkReferences(
+    executor: DbExecutor,
+    projectId: string,
+    {
+      assigneeId,
+      labelIds,
+    }: { assigneeId?: string | null | undefined; labelIds?: string[] | undefined },
+  ): Promise<void> {
+    const catalog = createProjectCatalog(executor);
+    if (assigneeId && !(await catalog.isMember(projectId, assigneeId))) {
+      throw new UnprocessableError('The assignee is not a member of this project');
+    }
+    if (labelIds?.length) {
+      const known = new Set((await catalog.listLabels(projectId)).map((label) => label.id));
+      if (!labelIds.every((labelId) => known.has(labelId))) {
+        throw new UnprocessableError('Unknown label for this project');
+      }
+    }
+  }
+
+  return {
+    create(projectId: string, reporterId: string, input: CreateIssue): Promise<Issue> {
+      return unitOfWork(async (tx) => {
+        const catalog = createProjectCatalog(tx);
+        const repository = createIssuesRepository(tx);
+        // First: this locks the project's counter row until commit, so creates in one
+        // project run one at a time and the rank read below cannot go stale.
+        const number = await catalog.nextNumber(projectId);
+        await checkReferences(tx, projectId, input);
+
+        const states = await catalog.listStates(projectId);
+        const state = states.find((item) => item.category === 'todo') ?? states[0];
+        if (!state) throw new UnprocessableError('The project has no workflow states');
+
+        const { labelIds, ...fields } = input;
+        const row = await repository.insert({
+          ...fields,
+          projectId,
+          number,
+          reporterId,
+          stateId: state.id,
+          boardRank: generateKeyBetween(await repository.lastRank(projectId, state.id), null),
+        });
+        await repository.setLabels(row.id, labelIds);
+        return toDto(tx, row);
+      });
+    },
+
+    async get(projectId: string, number: number): Promise<Issue> {
+      const row = await createIssuesRepository(db).findByNumber(projectId, number);
+      if (!row) throw notFound();
+      return toDto(db, row);
+    },
+
+    async list(projectId: string, query: IssueListQuery) {
+      const cursor = query.cursor ? decodeCursor(query.cursor) : undefined;
+      const rows = await createIssuesRepository(db).list({ ...query, projectId, cursor });
+      const page = rows.slice(0, query.limit);
+      const last = page.at(-1);
+      return {
+        items: await toDtos(
+          db,
+          projectId,
+          page.map((row) => row.issue),
+        ),
+        nextCursor:
+          rows.length > query.limit && last
+            ? encodeCursor({ createdAt: last.cursorCreatedAt, id: last.issue.id })
+            : null,
+      };
+    },
+
+    update(projectId: string, number: number, input: UpdateIssue): Promise<Issue> {
+      return unitOfWork(async (tx) => {
+        const catalog = createProjectCatalog(tx);
+        const repository = createIssuesRepository(tx);
+        // Same lock order as create: counter, then issue.
+        if (input.stateId) await catalog.lockSequence(projectId);
+        const current = await repository.lockByNumber(projectId, number);
+        if (!current) throw notFound();
+        await checkReferences(tx, projectId, input);
+
+        const { labelIds, stateId, ...fields } = input;
+        let move = {};
+        if (stateId && stateId !== current.stateId) {
+          const states = await catalog.listStates(projectId);
+          const target = states.find((item) => item.id === stateId);
+          if (!target) throw new UnprocessableError('Unknown state for this project');
+          const wasDone = current.closedAt !== null;
+          const isDone = target.category === 'done';
+          move = {
+            stateId,
+            // A changed state puts the issue at the bottom of the target column.
+            boardRank: generateKeyBetween(await repository.lastRank(projectId, stateId), null),
+            closed: isDone === wasDone ? undefined : isDone ? 'now' : 'open',
+          };
+        }
+        const row = await repository.update(current.id, { ...fields, ...move });
+        if (labelIds) await repository.setLabels(row.id, labelIds);
+        return toDto(tx, row);
+      });
+    },
+  };
+}
+
+export type IssuesService = ReturnType<typeof createIssuesService>;

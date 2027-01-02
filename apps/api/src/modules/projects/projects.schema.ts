@@ -106,6 +106,8 @@ export const workflowStates = pgTable(
     }).onDelete('cascade'),
     // Its index also covers the project_id foreign key.
     unique('uq_workflow_states_project_id_name').on(table.projectId, table.name),
+    // Target of the composite foreign key on issues.
+    unique('uq_workflow_states_project_id_id').on(table.projectId, table.id),
     check('ck_workflow_states_category', sql`${table.category} in ('todo', 'in_progress', 'done')`),
     check('ck_workflow_states_position', sql`${table.position} >= 0`),
   ],

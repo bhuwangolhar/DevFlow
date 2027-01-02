@@ -1,5 +1,5 @@
 import type { AssignableRole, ProjectRole, StateCategory } from '@devflow/shared';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import {
   labels,
@@ -78,6 +78,73 @@ export function createProjectsRepository(db: DbExecutor) {
         .from(projectMembers)
         .where(isMembership(projectId, userId));
       return rows[0]?.role;
+    },
+
+    /** Also locks the counter row until the transaction ends. */
+    async incrementCounter(projectId: string): Promise<number> {
+      const rows = await db
+        .update(projectCounters)
+        .set({ lastNumber: sql`${projectCounters.lastNumber} + 1` })
+        .where(eq(projectCounters.projectId, projectId))
+        .returning({ number: projectCounters.lastNumber });
+      const row = rows[0];
+      if (!row) throw new Error('Project has no counter');
+      return row.number;
+    },
+
+    async lockCounter(projectId: string): Promise<void> {
+      await db
+        .select()
+        .from(projectCounters)
+        .where(eq(projectCounters.projectId, projectId))
+        .for('update');
+    },
+
+    async listStates(projectId: string) {
+      return db
+        .select()
+        .from(workflowStates)
+        .where(eq(workflowStates.projectId, projectId))
+        .orderBy(asc(workflowStates.position), asc(workflowStates.createdAt));
+    },
+
+    async listLabels(projectId: string) {
+      return db
+        .select({ id: labels.id, name: labels.name, color: labels.color })
+        .from(labels)
+        .where(eq(labels.projectId, projectId))
+        .orderBy(asc(labels.name));
+    },
+
+    /** Returns undefined when the name is taken. */
+    async insertLabel(input: { projectId: string; name: string; color: string }) {
+      const rows = await db
+        .insert(labels)
+        .values(input)
+        .onConflictDoNothing()
+        .returning({ id: labels.id, name: labels.name, color: labels.color });
+      return rows[0];
+    },
+
+    async updateLabel(
+      projectId: string,
+      labelId: string,
+      patch: { name?: string | undefined; color?: string | undefined },
+    ) {
+      const rows = await db
+        .update(labels)
+        .set(patch)
+        .where(and(eq(labels.projectId, projectId), eq(labels.id, labelId)))
+        .returning({ id: labels.id, name: labels.name, color: labels.color });
+      return rows[0];
+    },
+
+    async deleteLabel(projectId: string, labelId: string): Promise<boolean> {
+      const rows = await db
+        .delete(labels)
+        .where(and(eq(labels.projectId, projectId), eq(labels.id, labelId)))
+        .returning({ id: labels.id });
+      return rows.length > 0;
     },
 
     async listMembers(projectId: string): Promise<{ userId: string; role: ProjectRole }[]> {

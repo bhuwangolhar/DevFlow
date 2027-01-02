@@ -17,3 +17,6 @@ const ROLE_RANK: Record<ProjectRole, number> = {
 
 export const hasRole = (role: ProjectRole, minimum: ProjectRole): boolean =>
   ROLE_RANK[role] >= ROLE_RANK[minimum];
+
+export const ISSUE_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
+export type IssuePriority = (typeof ISSUE_PRIORITIES)[number];

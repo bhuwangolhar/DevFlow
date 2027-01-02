@@ -68,4 +68,24 @@ erDiagram
     text color
     timestamptz created_at
   }
+  issues {
+    uuid id PK
+    uuid project_id FK
+    int number "unique per project"
+    text title
+    text body
+    uuid state_id FK
+    text priority
+    uuid assignee_id FK
+    uuid reporter_id FK
+    text board_rank "COLLATE C"
+    timestamptz closed_at
+    tsvector search_vector
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  issue_labels {
+    uuid issue_id PK, FK
+    uuid label_id PK, FK
+  }
 ```

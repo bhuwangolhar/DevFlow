@@ -22,6 +22,20 @@
       "when": 1798257188876,
       "tag": "0002_users_login_index",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798261456390,
+      "tag": "0003_issues",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798261457205,
+      "tag": "0004_issues_updated_at",
+      "breakpoints": true
     }
   ]
 }

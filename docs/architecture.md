@@ -5,6 +5,8 @@
 | Action                        | viewer | contributor | maintainer | owner |
 | ----------------------------- | :----: | :---------: | :--------: | :---: |
 | Read the project and members  |  yes   |     yes     |    yes     |  yes  |
+| Create and update issues      |   no   |     yes     |    yes     |  yes  |
+| Manage labels                 |   no   |     no      |    yes     |  yes  |
 | Change project settings       |   no   |     no      |    yes     |  yes  |
 | Add, change or remove members |   no   |     no      |     no     |  yes  |
 
