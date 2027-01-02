@@ -19,12 +19,19 @@ export class AiLimitError extends Error {
 export interface AiServiceOptions {
   db: Database;
   provider: LlmProvider;
-  /** Per project and kind, per UTC day. */
+  /** Per project, per UTC day, for summaries. */
   dailyLimit: number;
+  /** Separate, because embeddings are far cheaper and far more frequent. */
+  embeddingLimit?: number;
 }
 
 /** Every model call goes through here, so each one is capped and recorded. */
-export function createAiService({ db, provider, dailyLimit }: AiServiceOptions) {
+export function createAiService({
+  db,
+  provider,
+  dailyLimit,
+  embeddingLimit = dailyLimit,
+}: AiServiceOptions) {
   const unitOfWork = createUnitOfWork(db);
   const repository = createAiRepository(db);
 
@@ -33,7 +40,10 @@ export function createAiService({ db, provider, dailyLimit }: AiServiceOptions) 
     return unitOfWork(async (tx) => {
       await lockUsage(tx, subject.projectId, kind);
       const scoped = createAiRepository(tx);
-      if ((await scoped.countToday(subject.projectId, kind)) >= dailyLimit) {
+      if (
+        (await scoped.countToday(subject.projectId, kind)) >=
+        (kind === 'embedding' ? embeddingLimit : dailyLimit)
+      ) {
         throw new AiLimitError();
       }
       return scoped.start({ ...subject, kind, model, provider: provider.name });
@@ -72,6 +82,8 @@ export function createAiService({ db, provider, dailyLimit }: AiServiceOptions) 
   };
 
   return {
+    embeddingModel: provider.embeddingModel,
+
     async generateJson<T>(subject: RunSubject, request: JsonRequest<T>) {
       const runId = await reserve('pr_summary', subject, provider.model);
       const data = await recorded(runId, async (spent) => {

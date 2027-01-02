@@ -161,3 +161,16 @@ The app works with no API key: `AI_PROVIDER=mock` gives fixed-form answers offli
 - Each project has a daily limit, and every call is recorded in `ai_runs`.
 - Opening a pull request or pushing to it queues a summary. It is cached per head, and a failure never blocks the pull request.
 - Google's terms for unpaid use allow it to use submitted content, so do not send private code on a free key.
+
+## Duplicate issue detection
+
+Each issue's title and description is turned into a vector and stored with pgvector. The new-issue form and the issue page list the closest issues of the same project above a similarity threshold.
+
+Measured with the offline **mock** embeddings on 30 hand-written pairs: precision 79%, recall 73% at threshold 0.25 ([details](docs/ai-eval.md)). The threshold was tuned on the same pairs, so treat these as optimistic. The mock matches shared words, not meaning. Gemini embeddings have not been measured: run `npm run ai:eval` with `AI_PROVIDER=gemini`.
+
+After changing the embedding model, queue every issue again:
+
+```sql
+INSERT INTO jobs (type, payload, max_attempts)
+SELECT 'issue.embed', jsonb_build_object('issueId', id), 5 FROM issues;
+```

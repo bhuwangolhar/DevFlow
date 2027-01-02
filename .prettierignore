@@ -4,3 +4,4 @@ coverage
 package-lock.json
 .husky/_
 apps/api/src/db/migrations
+docs/ai-eval.md

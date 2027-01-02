@@ -1,0 +1,332 @@
+[
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Login button does nothing on mobile",
+      "body": "Tapping Sign in on my phone has no effect."
+    },
+    "b": {
+      "title": "Sign in button not working on mobile",
+      "body": "On a phone, tapping the login button does nothing."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "CSV export misses the header row",
+      "body": "The downloaded file starts with data."
+    },
+    "b": {
+      "title": "Exported CSV has no header row",
+      "body": "Column names are missing from the export."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Dark mode text is unreadable",
+      "body": "Grey text on a black background in dark mode."
+    },
+    "b": {
+      "title": "Cannot read text in dark mode",
+      "body": "The contrast is far too low when dark mode is on."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Search returns no results for partial words",
+      "body": "Typing 'auth' does not find 'authentication'."
+    },
+    "b": {
+      "title": "Partial word search finds nothing",
+      "body": "Searching for part of a word returns an empty list."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Password reset email never arrives",
+      "body": "I asked for a reset link and got nothing."
+    },
+    "b": {
+      "title": "No email after requesting password reset",
+      "body": "The reset link is not delivered to my inbox."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Page crashes when uploading a large avatar",
+      "body": "A 10 MB image makes the settings page go blank."
+    },
+    "b": {
+      "title": "Uploading a big profile picture breaks the page",
+      "body": "Settings turns white after choosing a large photo."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Dates show in the wrong timezone",
+      "body": "Created times are 5 and a half hours behind."
+    },
+    "b": {
+      "title": "Timestamps are displayed in UTC",
+      "body": "All times look off for users in India."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Kanban card jumps back after dragging",
+      "body": "I drop a card in Done and it returns to To do."
+    },
+    "b": {
+      "title": "Dragging an issue on the board does not save",
+      "body": "After moving a card, it snaps to the old column."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Docker compose fails on first run",
+      "body": "The api container exits because the database is not ready."
+    },
+    "b": {
+      "title": "API container crashes before Postgres is ready",
+      "body": "docker compose up fails from a clean clone."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Webhook deliveries time out",
+      "body": "Our receiver gets the request but DevFlow marks it failed after 5 seconds."
+    },
+    "b": {
+      "title": "Slow webhook receiver marked as failed",
+      "body": "Deliveries fail when the endpoint takes long to answer."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Markdown tables are not rendered",
+      "body": "A table in an issue body shows as plain pipes."
+    },
+    "b": {
+      "title": "Tables in descriptions appear as raw text",
+      "body": "GitHub style tables do not display."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Session expires while I am typing",
+      "body": "I was logged out mid comment and lost the text."
+    },
+    "b": {
+      "title": "Logged out unexpectedly and lost my draft",
+      "body": "The app asked me to sign in again while writing."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "App is very slow with many issues",
+      "body": "The issue list takes ten seconds to load on a big project."
+    },
+    "b": {
+      "title": "Poor performance on large projects",
+      "body": "Listing thousands of issues is sluggish."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Notifications are sent twice",
+      "body": "Each comment produces two emails."
+    },
+    "b": {
+      "title": "Duplicate alerts for a single comment",
+      "body": "I receive the same message two times."
+    }
+  },
+  {
+    "isDuplicate": true,
+    "a": {
+      "title": "Cannot assign an issue to myself",
+      "body": "My name is missing from the assignee list."
+    },
+    "b": {
+      "title": "I do not appear in the assignee dropdown",
+      "body": "There is no way to take ownership of a ticket."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Login button does nothing on mobile",
+      "body": "Tapping Sign in on my phone has no effect."
+    },
+    "b": {
+      "title": "Logout button is hidden on mobile",
+      "body": "The menu cuts off the sign out link on small screens."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "CSV export misses the header row",
+      "body": "The downloaded file starts with data."
+    },
+    "b": {
+      "title": "Add PDF export for reports",
+      "body": "We need reports as PDF files."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Dark mode text is unreadable",
+      "body": "Grey text on a black background in dark mode."
+    },
+    "b": {
+      "title": "Add a dark mode toggle to the header",
+      "body": "Users want to switch themes without system settings."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Search returns no results for partial words",
+      "body": "Typing 'auth' does not find 'authentication'."
+    },
+    "b": {
+      "title": "Search results should highlight matches",
+      "body": "Mark the matched words in the list."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Password reset email never arrives",
+      "body": "I asked for a reset link and got nothing."
+    },
+    "b": {
+      "title": "Change password form accepts short passwords",
+      "body": "A three character password is allowed."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Page crashes when uploading a large avatar",
+      "body": "A 10 MB image makes the settings page go blank."
+    },
+    "b": {
+      "title": "Show avatars in the comment list",
+      "body": "Comments only show names, not pictures."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Dates show in the wrong timezone",
+      "body": "Created times are 5 and a half hours behind."
+    },
+    "b": {
+      "title": "Sort issues by creation date",
+      "body": "Add a way to order the list by date."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Kanban card jumps back after dragging",
+      "body": "I drop a card in Done and it returns to To do."
+    },
+    "b": {
+      "title": "Add keyboard shortcuts to the board",
+      "body": "Move cards without a mouse."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Docker compose fails on first run",
+      "body": "The api container exits because the database is not ready."
+    },
+    "b": {
+      "title": "Reduce the size of the Docker image",
+      "body": "The api image is over 500 MB."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Webhook deliveries time out",
+      "body": "Our receiver gets the request but DevFlow marks it failed after 5 seconds."
+    },
+    "b": {
+      "title": "Allow filtering webhook events by label",
+      "body": "Only send deliveries for bug issues."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Markdown tables are not rendered",
+      "body": "A table in an issue body shows as plain pipes."
+    },
+    "b": {
+      "title": "Images in Markdown overflow the page",
+      "body": "Wide screenshots push the layout sideways."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Session expires while I am typing",
+      "body": "I was logged out mid comment and lost the text."
+    },
+    "b": {
+      "title": "Allow editing my own comments",
+      "body": "There is no edit button on comments I wrote."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "App is very slow with many issues",
+      "body": "The issue list takes ten seconds to load on a big project."
+    },
+    "b": {
+      "title": "Add bulk close for many issues",
+      "body": "Selecting and closing issues one by one is tedious."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Notifications are sent twice",
+      "body": "Each comment produces two emails."
+    },
+    "b": {
+      "title": "Add an option to mute notifications",
+      "body": "Let me stop alerts for one project."
+    }
+  },
+  {
+    "isDuplicate": false,
+    "a": {
+      "title": "Cannot assign an issue to myself",
+      "body": "My name is missing from the assignee list."
+    },
+    "b": {
+      "title": "Filter the board by assignee",
+      "body": "Show only my cards."
+    }
+  }
+]

@@ -6,6 +6,13 @@ import {
   type LlmProvider,
 } from './llm-provider';
 
+/** Words that say nothing about the subject, and would make all texts look alike. */
+const STOP_WORDS = new Set(
+  'a an and are as at be but by can does for from has have i if in is it its my no not of on or so that the then there this to was we when where which will with you'.split(
+    ' ',
+  ),
+);
+
 /** FNV-1a: small, stable across machines and good enough to scatter words. */
 function hash(word: string): number {
   let value = 0x811c9dc5;
@@ -22,6 +29,7 @@ function hash(word: string): number {
 export function mockEmbedding(text: string): number[] {
   const vector = new Array<number>(EMBEDDING_DIMENSIONS).fill(0);
   for (const word of text.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
+    if (STOP_WORDS.has(word)) continue;
     const index = hash(word) % EMBEDDING_DIMENSIONS;
     vector[index] = (vector[index] ?? 0) + 1;
   }

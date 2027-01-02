@@ -141,6 +141,27 @@
       "when": 1798610248181,
       "tag": "0019_ai_summaries_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798632470744,
+      "tag": "0020_vector_extension",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798632471498,
+      "tag": "0021_issue_embeddings",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798632472397,
+      "tag": "0022_backfill_issue_embeddings",
+      "breakpoints": true
     }
   ]
 }

@@ -59,6 +59,12 @@ export const envSchema = z
     GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
     // Model calls per project per day, counted separately for summaries and embeddings.
     AI_DAILY_RUN_LIMIT: z.coerce.number().int().min(0).default(50),
+    AI_DAILY_EMBED_LIMIT: z.coerce.number().int().min(0).default(500),
+    // Overrides the built-in similarity threshold for possible duplicates.
+    DUPLICATE_THRESHOLD: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.coerce.number().min(0).max(1).optional(),
+    ),
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     DEMO_MODE: booleanFlag,

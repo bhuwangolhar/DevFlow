@@ -288,3 +288,16 @@ erDiagram
     text error
   }
 ```
+
+## Issue embeddings
+
+```mermaid
+erDiagram
+  issues ||--o| issue_embeddings : "indexed as"
+  issue_embeddings {
+    uuid issue_id PK
+    vector embedding
+    text model
+    text content_hash
+  }
+```

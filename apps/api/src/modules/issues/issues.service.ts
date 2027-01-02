@@ -18,6 +18,7 @@ import { recordEvent } from '../events';
 import { createProjectCatalog } from '../projects';
 import { createUsersService } from '../users';
 import { insertionIndex, planPlacement } from './board';
+import { queueEmbedding } from './embeddings.queue';
 import { createIssuesRepository, type IssuePatch, type IssueRow } from './issues.repository';
 
 const BOARD_COLUMN_LIMIT = 200;
@@ -232,6 +233,7 @@ export function createIssuesService(db: Database) {
           boardRank: generateKeyBetween(await repository.lastRank(projectId, state.id), null),
         });
         await repository.setLabels(row.id, labelIds);
+        await queueEmbedding(tx, row.id);
         const dto = await toDto(tx, row);
         // Last, so the event lock is held as briefly as possible.
         await recordEvent(tx, {
@@ -286,6 +288,9 @@ export function createIssuesService(db: Database) {
             : undefined;
         const row = await repository.update(current.id, { ...fields, ...move?.patch });
         if (labelIds) await repository.setLabels(row.id, labelIds);
+        if (changed.includes('title') || changed.includes('body')) {
+          await queueEmbedding(tx, row.id);
+        }
         const dto = await toDto(tx, row);
 
         if (changed.length > 0) {
