@@ -25,15 +25,12 @@ export function ActivityPage() {
           {items.map((event) => (
             <li key={event.id} className="p-3 text-sm">
               <span className="font-medium">{event.actor.displayName}</span> {describeEvent(event)}{' '}
-              {event.type.startsWith('pr.') ? (
-                <span>
-                  #{event.payload.number} {event.payload.title}
-                </span>
-              ) : (
-                <Link to={`../issues/${String(event.payload.number)}`} className="underline">
-                  #{event.payload.number} {event.payload.title}
-                </Link>
-              )}
+              <Link
+                to={`../${event.type.startsWith('pr.') ? 'pulls' : 'issues'}/${String(event.payload.number)}`}
+                className="underline"
+              >
+                #{event.payload.number} {event.payload.title}
+              </Link>
               <p className="text-xs text-muted-foreground">{formatDateTime(event.createdAt)}</p>
             </li>
           ))}

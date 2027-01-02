@@ -3,6 +3,14 @@ import { ErrorState, Loading } from '@/components/states';
 import { useLiveProject } from '@/features/live/useLiveProject';
 import { useProject, useProjectId } from '../hooks';
 
+const TABS = [
+  ['activity', 'Activity'],
+  ['board', 'Board'],
+  ['issues', 'Issues'],
+  ['pulls', 'Pull requests'],
+  ['settings', 'Settings'],
+] as const;
+
 export function ProjectLayout() {
   const projectId = useProjectId();
   const { data, error, isPending, refetch } = useProject(projectId);
@@ -23,9 +31,9 @@ export function ProjectLayout() {
         <p className="text-sm text-muted-foreground">{data.description}</p>
       </header>
       <nav aria-label="Project" className="flex gap-4 border-b pb-2">
-        {['Activity', 'Board', 'Issues', 'Settings'].map((name) => (
-          <NavLink key={name} to={name.toLowerCase()} className="aria-[current=page]:font-semibold">
-            {name}
+        {TABS.map(([path, label]) => (
+          <NavLink key={path} to={path} className="aria-[current=page]:font-semibold">
+            {label}
           </NavLink>
         ))}
       </nav>
