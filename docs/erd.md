@@ -250,3 +250,24 @@ erDiagram
     int response_status
   }
 ```
+
+## AI runs
+
+```mermaid
+erDiagram
+  projects ||--o{ ai_runs : records
+  ai_runs {
+    uuid id PK
+    uuid project_id FK
+    text kind
+    uuid subject_id
+    text provider
+    text model
+    text prompt_version
+    int input_tokens
+    int output_tokens
+    int latency_ms
+    text status
+    text error
+  }
+```

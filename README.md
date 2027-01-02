@@ -150,3 +150,13 @@ A 2xx answer within 5 seconds counts as delivered. Anything else is retried afte
 Targets must be public addresses, over https in production. Private, loopback and link-local addresses are refused after DNS resolution, the connection goes to the checked address, and redirects are not followed. For local development set `ALLOW_PRIVATE_WEBHOOK_TARGETS=true`.
 
 Delivery is at least once. [`scripts/webhook-receiver.mjs`](scripts/webhook-receiver.mjs) shows how to verify a request.
+
+## AI features
+
+The app works with no API key: `AI_PROVIDER=mock` gives fixed-form answers offline. For real answers set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`, then try `npm run ai:check`.
+
+- Model output must match a schema, or the run is retried once and then marked failed.
+- Recognisable secrets are redacted before anything is sent. This is pattern matching, not a guarantee.
+- Lockfiles, generated and binary files are left out, and large diffs are cut to a token budget.
+- Each project has a daily limit, and every call is recorded in `ai_runs`.
+- Google's terms for unpaid use allow it to use submitted content, so do not send private code on a free key.
