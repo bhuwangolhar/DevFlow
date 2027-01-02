@@ -31,6 +31,9 @@ Pull request, then CI, then squash merge to `main`. Render deploys after CI pass
 | COOKIE_SECRET                 | different random value (secret)               |
 | ENCRYPTION_KEY                | different random value; never change (secret) |
 | ALLOW_PRIVATE_WEBHOOK_TARGETS | leave unset; the API refuses to start if true |
+| AI_PROVIDER                   | mock (leave unset for the public demo)        |
+| GEMINI_API_KEY                | only with gemini (secret)                     |
+| AI_DAILY_RUN_LIMIT            | 50                                            |
 | GITHUB_CLIENT_ID              | from the production OAuth App                 |
 | GITHUB_CLIENT_SECRET          | from the production OAuth App (secret)        |
 | DEMO_MODE                     | true                                          |

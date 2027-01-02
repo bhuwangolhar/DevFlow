@@ -25,6 +25,7 @@
     "prepare": "husky || true",
     "db:generate": "npm run db:generate -w @devflow/api",
     "db:migrate": "npm run db:migrate -w @devflow/api",
+    "ai:check": "npm run ai:check -w @devflow/api",
     "db:seed": "npm run db:seed -w @devflow/api"
   },
   "devDependencies": {

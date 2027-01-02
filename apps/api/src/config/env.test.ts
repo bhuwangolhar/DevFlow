@@ -22,6 +22,9 @@ describe('parseEnv', () => {
       DB_POOL_MAX: 5,
       RUN_MIGRATIONS_ON_BOOT: false,
       ALLOW_PRIVATE_WEBHOOK_TARGETS: false,
+      AI_PROVIDER: 'mock',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
+      AI_DAILY_RUN_LIMIT: 50,
       APP_ORIGIN: 'http://localhost:5173',
       ...SECRETS,
       DEMO_MODE: false,
@@ -91,6 +94,12 @@ describe('parseEnv', () => {
     expect(() => parse({ ...flag, APP_ORIGIN: 'https://devflow.example.com' })).toThrow(
       /ALLOW_PRIVATE_WEBHOOK_TARGETS/,
     );
+  });
+
+  it('needs a key for the real AI provider', () => {
+    expect(() => parse({ AI_PROVIDER: 'gemini' })).toThrow(/GEMINI_API_KEY/);
+    expect(() => parse({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: '' })).toThrow(/GEMINI_API_KEY/);
+    expect(parse({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'key' }).AI_PROVIDER).toBe('gemini');
   });
 
   it('limits the pool size', () => {

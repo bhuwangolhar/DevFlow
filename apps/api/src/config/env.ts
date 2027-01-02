@@ -54,6 +54,11 @@ export const envSchema = z
     ENCRYPTION_KEY: secret,
     // Development only: lets webhooks reach localhost and private networks.
     ALLOW_PRIVATE_WEBHOOK_TARGETS: booleanFlag,
+    AI_PROVIDER: z.enum(['mock', 'gemini']).default('mock'),
+    GEMINI_API_KEY: optionalString,
+    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+    // Model calls per project per day, counted separately for summaries and embeddings.
+    AI_DAILY_RUN_LIMIT: z.coerce.number().int().min(0).default(50),
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     DEMO_MODE: booleanFlag,
@@ -64,6 +69,10 @@ export const envSchema = z
   .refine((env) => Boolean(env.GITHUB_CLIENT_ID) === Boolean(env.GITHUB_CLIENT_SECRET), {
     path: ['GITHUB_CLIENT_SECRET'],
     message: 'set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither',
+  })
+  .refine((env) => env.AI_PROVIDER !== 'gemini' || Boolean(env.GEMINI_API_KEY), {
+    path: ['GEMINI_API_KEY'],
+    message: 'is required when AI_PROVIDER is gemini',
   })
   // A public deployment must never be able to reach its own network.
   .refine((env) => !(env.ALLOW_PRIVATE_WEBHOOK_TARGETS && env.APP_ORIGIN.startsWith('https:')), {
