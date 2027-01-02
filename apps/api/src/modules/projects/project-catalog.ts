@@ -15,6 +15,11 @@ export function createProjectCatalog(db: DbExecutor) {
       if (!branch) throw new Error('Project not found');
       return branch;
     },
+    /** Members whose role lets their review count. */
+    writerIds: async (projectId: string) =>
+      (await repository.listMembers(projectId))
+        .filter((member) => member.role !== 'viewer')
+        .map((member) => member.userId),
     memberIds: async (projectId: string) =>
       (await repository.listMembers(projectId)).map((member) => member.userId),
     isMember: async (projectId: string, userId: string) =>

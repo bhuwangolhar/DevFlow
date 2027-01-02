@@ -1,6 +1,6 @@
 import { parsePatch, type DiffLine, type PullFile } from '@devflow/shared';
-import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon } from 'lucide-react';
+import { Fragment, useId, useMemo, useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { DiffStat } from './DiffStat';
 
@@ -17,7 +17,15 @@ const SIGN: Record<DiffLine['type'], string> = { add: '+', del: '−', context: 
 
 const number = 'w-12 px-2 text-right align-top text-muted-foreground select-none';
 
-export function DiffFileView({ file }: { file: PullFile }) {
+/** Line comments, supplied by the page. Without this the diff is read-only. */
+export interface LineComments {
+  /** What to show under a line: its threads and, when open, the new comment box. */
+  render: (line: DiffLine) => ReactNode;
+  /** Absent when the reader may not comment. */
+  onStart?: (side: 'left' | 'right', line: number) => void;
+}
+
+export function DiffFileView({ file, comments }: { file: PullFile; comments?: LineComments }) {
   const [open, setOpen] = useState(() => file.patch.split('\n').length <= COLLAPSE_ABOVE_LINES);
   // Parsed only when shown.
   const hunks = useMemo(() => (open ? parsePatch(file.patch) : []), [open, file.patch]);
@@ -65,24 +73,45 @@ export function DiffFileView({ file }: { file: PullFile }) {
                       {hunk.header}
                     </td>
                   </tr>
-                  {hunk.lines.map((line) => (
-                    <tr
-                      key={`${String(line.oldLine)}:${String(line.newLine)}`}
-                      className={cn(ROW[line.type])}
-                    >
-                      <td className={number}>{line.oldLine}</td>
-                      <td className={number}>{line.newLine}</td>
-                      <td className="px-2 whitespace-pre">
-                        <span className="select-none">{SIGN[line.type]} </span>
-                        {line.content}
-                        {line.noNewline && (
-                          <span className="ml-2 text-muted-foreground select-none">
-                            (no newline at end of file)
-                          </span>
+                  {hunk.lines.map((line) => {
+                    const side = line.type === 'del' ? 'left' : 'right';
+                    const at = (side === 'left' ? line.oldLine : line.newLine) ?? 0;
+                    const below = comments?.render(line);
+                    return (
+                      <Fragment key={`${String(line.oldLine)}:${String(line.newLine)}`}>
+                        <tr className={cn('group', ROW[line.type])}>
+                          <td className={number}>{line.oldLine}</td>
+                          <td className={number}>{line.newLine}</td>
+                          <td className="relative px-2 whitespace-pre">
+                            {comments?.onStart && (
+                              <button
+                                type="button"
+                                aria-label={`Comment on ${side === 'left' ? 'removed ' : ''}line ${String(at)}`}
+                                className="absolute top-0 -left-2 rounded bg-primary text-primary-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                                onClick={() => comments.onStart?.(side, at)}
+                              >
+                                <PlusIcon className="size-4" aria-hidden="true" />
+                              </button>
+                            )}
+                            <span className="select-none">{SIGN[line.type]} </span>
+                            {line.content}
+                            {line.noNewline && (
+                              <span className="ml-2 text-muted-foreground select-none">
+                                (no newline at end of file)
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                        {below && (
+                          <tr>
+                            <td colSpan={3} className="space-y-2 p-2">
+                              {below}
+                            </td>
+                          </tr>
                         )}
-                      </td>
-                    </tr>
-                  ))}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               ))}
             </table>

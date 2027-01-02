@@ -10,6 +10,13 @@ import {
   pullRequest,
 } from './pulls.controller';
 import { createPullsService } from './pulls.service';
+import {
+  createCommentRequest,
+  createReviewRequest,
+  createReviewsController,
+  threadRequest,
+} from './reviews.controller';
+import { createReviewsService } from './reviews.service';
 
 export { registerPullPaths } from './pulls.openapi';
 
@@ -45,5 +52,15 @@ export function createPullsModule({
     controller.addRevision,
   );
   router.post('/:number/ready', ...write, pullRequest, controller.markReady);
+
+  const reviews = createReviewsController(createReviewsService(db));
+  const read = [requireRole('viewer'), pullRequest];
+  const thread = '/:number/comments/:commentId';
+  router.get('/:number/reviews', ...read, reviews.list);
+  router.post('/:number/reviews', ...write, pullRequest, createReviewRequest, reviews.submit);
+  router.get('/:number/comments', ...read, reviews.listComments);
+  router.post('/:number/comments', ...write, pullRequest, createCommentRequest, reviews.comment);
+  router.post(`${thread}/resolve`, ...write, threadRequest, reviews.resolve);
+  router.post(`${thread}/unresolve`, ...write, threadRequest, reviews.unresolve);
   return router;
 }

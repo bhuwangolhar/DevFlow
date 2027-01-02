@@ -97,3 +97,84 @@ export const pullRequestFiles = pgTable(
     ),
   ],
 );
+
+export const prReviews = pgTable(
+  'pr_reviews',
+  {
+    id: id(),
+    pullRequestId: uuid().notNull(),
+    reviewerId: uuid().notNull(),
+    state: text({ enum: ['approved', 'changes_requested', 'commented', 'dismissed'] }).notNull(),
+    body: text().notNull().default(''),
+    headSha: text().notNull(),
+    submittedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_pr_reviews', columns: [table.id] }),
+    foreignKey({
+      name: 'fk_pr_reviews_pull_request_id',
+      columns: [table.pullRequestId],
+      foreignColumns: [pullRequests.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'fk_pr_reviews_reviewer_id',
+      columns: [table.reviewerId],
+      foreignColumns: [users.id],
+    }),
+    index('idx_pr_reviews_pull_request_id_submitted_at').on(table.pullRequestId, table.submittedAt),
+    index('idx_pr_reviews_reviewer_id').on(table.reviewerId),
+    check(
+      'ck_pr_reviews_state',
+      sql`${table.state} in ('approved', 'changes_requested', 'commented', 'dismissed')`,
+    ),
+  ],
+);
+
+export const prComments = pgTable(
+  'pr_comments',
+  {
+    id: id(),
+    pullRequestId: uuid().notNull(),
+    // Set when a comment belongs to a submitted review. Line comments are posted on their own.
+    reviewId: uuid(),
+    authorId: uuid().notNull(),
+    filePath: text().notNull(),
+    line: integer().notNull(),
+    side: text({ enum: ['left', 'right'] }).notNull(),
+    // Which diff the line number refers to.
+    headSha: text().notNull(),
+    body: text().notNull(),
+    parentId: uuid(),
+    resolvedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_pr_comments', columns: [table.id] }),
+    foreignKey({
+      name: 'fk_pr_comments_pull_request_id',
+      columns: [table.pullRequestId],
+      foreignColumns: [pullRequests.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'fk_pr_comments_review_id',
+      columns: [table.reviewId],
+      foreignColumns: [prReviews.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'fk_pr_comments_author_id',
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }),
+    foreignKey({
+      name: 'fk_pr_comments_parent_id',
+      columns: [table.parentId],
+      foreignColumns: [table.id],
+    }).onDelete('cascade'),
+    index('idx_pr_comments_pull_request_id_created_at').on(table.pullRequestId, table.createdAt),
+    index('idx_pr_comments_review_id').on(table.reviewId),
+    index('idx_pr_comments_author_id').on(table.authorId),
+    index('idx_pr_comments_parent_id').on(table.parentId),
+    check('ck_pr_comments_side', sql`${table.side} in ('left', 'right')`),
+    check('ck_pr_comments_line', sql`${table.line} > 0`),
+  ],
+);

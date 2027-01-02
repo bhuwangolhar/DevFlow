@@ -1,7 +1,13 @@
 import {
+  pullCommentListSchema,
+  pullCommentSchema,
   pullFileListSchema,
   pullListSchema,
   pullSchema,
+  reviewListSchema,
+  reviewSchema,
+  type CreatePullComment,
+  type CreateReview,
   type CreatePull,
   type CreateRevision,
 } from '@devflow/shared';
@@ -37,3 +43,29 @@ export const addRevision = (projectId: string, number: string, body: CreateRevis
 
 export const markReady = (projectId: string, number: string) =>
   api.request(`${base(projectId)}/${number}/ready`, { method: 'POST', schema: pullSchema });
+
+export const fetchReviews = (projectId: string, number: string, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/${number}/reviews`, { schema: reviewListSchema, signal });
+
+export const submitReview = (projectId: string, number: string, body: CreateReview) =>
+  api.request(`${base(projectId)}/${number}/reviews`, {
+    method: 'POST',
+    body,
+    schema: reviewSchema,
+  });
+
+export const fetchComments = (projectId: string, number: string, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/${number}/comments`, { schema: pullCommentListSchema, signal });
+
+export const addComment = (projectId: string, number: string, body: CreatePullComment) =>
+  api.request(`${base(projectId)}/${number}/comments`, {
+    method: 'POST',
+    body,
+    schema: pullCommentSchema,
+  });
+
+export const setResolved = (projectId: string, number: string, id: string, resolved: boolean) =>
+  api.request(`${base(projectId)}/${number}/comments/${id}/${resolved ? 'resolve' : 'unresolve'}`, {
+    method: 'POST',
+    schema: pullCommentSchema,
+  });

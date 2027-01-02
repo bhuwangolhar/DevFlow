@@ -18,6 +18,11 @@ export const eventPayloads = {
   'issue.commented': z.object({ ...issueRef, commentId: z.uuid() }),
   'pr.opened': z.object(issueRef),
   'pr.updated': z.object({ ...issueRef, headSha: z.string() }),
+  'pr.review_submitted': z.object({
+    ...issueRef,
+    state: z.enum(['approved', 'changes_requested', 'commented']),
+  }),
+  'pr.commented': z.object({ ...issueRef, commentId: z.uuid() }),
 };
 
 export const eventSchema = z
@@ -40,6 +45,12 @@ export const eventSchema = z
     }),
     z.object({ ...base, type: z.literal('pr.opened'), payload: eventPayloads['pr.opened'] }),
     z.object({ ...base, type: z.literal('pr.updated'), payload: eventPayloads['pr.updated'] }),
+    z.object({
+      ...base,
+      type: z.literal('pr.review_submitted'),
+      payload: eventPayloads['pr.review_submitted'],
+    }),
+    z.object({ ...base, type: z.literal('pr.commented'), payload: eventPayloads['pr.commented'] }),
   ])
   .meta({ id: 'Event' });
 
