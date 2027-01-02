@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  index,
   pgTable,
   primaryKey,
   text,
@@ -32,6 +33,7 @@ export const users = pgTable(
     uniqueIndex('uq_users_demo_login')
       .on(table.login)
       .where(sql`${table.isDemo}`),
+    index('idx_users_login_lower').on(sql`lower(${table.login})`),
     check('ck_users_identity', sql`${table.isDemo} or ${table.githubId} is not null`),
   ],
 );

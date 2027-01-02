@@ -1,6 +1,6 @@
-import type { ProjectRole, StateCategory } from '@devflow/shared';
+import type { ProjectRole } from '@devflow/shared';
 import { createUnitOfWork } from '../../common/unit-of-work';
-import { createProjectsRepository } from '../../modules/projects';
+import { createProjectsRepository, DEFAULT_WORKFLOW_STATES } from '../../modules/projects';
 import { createUsersRepository } from '../../modules/users';
 import type { Database } from '../client';
 
@@ -8,12 +8,6 @@ const DEMO_MEMBERS: { login: string; displayName: string; role: ProjectRole }[] 
   { login: 'demo-maintainer', displayName: 'Meera (demo maintainer)', role: 'maintainer' },
   { login: 'demo-contributor', displayName: 'Kabir (demo contributor)', role: 'contributor' },
   { login: 'demo-viewer', displayName: 'Vani (demo viewer)', role: 'viewer' },
-];
-
-const STATES: { name: string; category: StateCategory }[] = [
-  { name: 'To do', category: 'todo' },
-  { name: 'In progress', category: 'in_progress' },
-  { name: 'Done', category: 'done' },
 ];
 
 const LABELS = [
@@ -47,7 +41,7 @@ export async function seedDatabase(db: Database): Promise<void> {
     }
 
     await projectsRepository.ensureCounter(project.id);
-    for (const [position, state] of STATES.entries()) {
+    for (const [position, state] of DEFAULT_WORKFLOW_STATES.entries()) {
       await projectsRepository.addStateIfMissing({ projectId: project.id, position, ...state });
     }
     for (const label of LABELS) {

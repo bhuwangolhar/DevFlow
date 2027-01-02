@@ -1,4 +1,5 @@
-import type { ProjectRole, StateCategory } from '@devflow/shared';
+import type { AssignableRole, ProjectRole, StateCategory } from '@devflow/shared';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import {
   labels,
@@ -15,8 +16,96 @@ export interface ProjectInput {
   description: string;
 }
 
+export type ProjectRow = typeof projects.$inferSelect;
+
+export interface NewProject extends ProjectInput {
+  defaultBranch: string;
+  repoUrl: string | null;
+}
+
+export type ProjectPatch = Partial<
+  Pick<NewProject, 'name' | 'description' | 'defaultBranch' | 'repoUrl'>
+>;
+
+const isMembership = (projectId: string, userId: string) =>
+  and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId));
+
 export function createProjectsRepository(db: DbExecutor) {
   return {
+    /** Returns undefined when the slug is taken. */
+    async insert(input: NewProject): Promise<ProjectRow | undefined> {
+      const rows = await db
+        .insert(projects)
+        .values(input)
+        .onConflictDoNothing({ target: projects.slug })
+        .returning();
+      return rows[0];
+    },
+
+    async update(projectId: string, patch: ProjectPatch): Promise<ProjectRow | undefined> {
+      const rows = await db
+        .update(projects)
+        .set(patch)
+        .where(eq(projects.id, projectId))
+        .returning();
+      return rows[0];
+    },
+
+    async listForUser(userId: string): Promise<{ project: ProjectRow; role: ProjectRole }[]> {
+      return db
+        .select({ project: projects, role: projectMembers.role })
+        .from(projectMembers)
+        .innerJoin(projects, eq(projects.id, projectMembers.projectId))
+        .where(eq(projectMembers.userId, userId))
+        .orderBy(desc(projects.createdAt), desc(projects.id));
+    },
+
+    async findForUser(
+      projectId: string,
+      userId: string,
+    ): Promise<{ project: ProjectRow; role: ProjectRole } | undefined> {
+      const rows = await db
+        .select({ project: projects, role: projectMembers.role })
+        .from(projectMembers)
+        .innerJoin(projects, eq(projects.id, projectMembers.projectId))
+        .where(isMembership(projectId, userId));
+      return rows[0];
+    },
+
+    async findRole(projectId: string, userId: string): Promise<ProjectRole | undefined> {
+      const rows = await db
+        .select({ role: projectMembers.role })
+        .from(projectMembers)
+        .where(isMembership(projectId, userId));
+      return rows[0]?.role;
+    },
+
+    async listMembers(projectId: string): Promise<{ userId: string; role: ProjectRole }[]> {
+      return db
+        .select({ userId: projectMembers.userId, role: projectMembers.role })
+        .from(projectMembers)
+        .where(eq(projectMembers.projectId, projectId))
+        .orderBy(asc(projectMembers.createdAt), asc(projectMembers.userId));
+    },
+
+    /** Returns false when the user is already a member. */
+    async addMember(projectId: string, userId: string, role: ProjectRole): Promise<boolean> {
+      const rows = await db
+        .insert(projectMembers)
+        .values({ projectId, userId, role })
+        .onConflictDoNothing()
+        .returning();
+      return rows.length > 0;
+    },
+
+    async updateRole(projectId: string, userId: string, role: AssignableRole): Promise<void> {
+      await db.update(projectMembers).set({ role }).where(isMembership(projectId, userId));
+    },
+
+    async removeMember(projectId: string, userId: string): Promise<void> {
+      await db.delete(projectMembers).where(isMembership(projectId, userId));
+    },
+
     async upsertBySlug(input: ProjectInput) {
       const rows = await db
         .insert(projects)

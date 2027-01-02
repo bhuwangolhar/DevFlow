@@ -53,4 +53,4 @@ npm run db:seed
 npm test
 ```
 
-To change the schema, edit a `*.schema.ts` file, run `npm run db:generate`, review the SQL, then migrate. See [database conventions](docs/db-conventions.md) and the [ER diagram](docs/erd.md).
+To change the schema, edit a `*.schema.ts` file, run `npm run db:generate`, review the SQL, then migrate. See [database conventions](docs/db-conventions.md) and the [ER diagram](docs/erd.md). Roles are described in [architecture](docs/architecture.md).

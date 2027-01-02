@@ -14,6 +14,13 @@ export function createUsersService(db: DbExecutor) {
       const row = await repository.findById(id);
       return row && toDto(row);
     },
+    async findByIds(ids: string[]): Promise<User[]> {
+      return (await repository.findByIds(ids)).map(toDto);
+    },
+    async findByLogin(login: string, isDemo: boolean): Promise<User | undefined> {
+      const row = await repository.findByLogin(login, isDemo);
+      return row && toDto(row);
+    },
     async findDemoByLogin(login: string): Promise<User | undefined> {
       const row = await repository.findDemoByLogin(login);
       return row && toDto(row);

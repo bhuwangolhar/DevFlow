@@ -23,6 +23,10 @@ describe('API documentation', () => {
       '/api/v1/auth/logout',
       '/api/v1/auth/me',
       '/api/v1/auth/refresh',
+      '/api/v1/projects',
+      '/api/v1/projects/{projectId}',
+      '/api/v1/projects/{projectId}/members',
+      '/api/v1/projects/{projectId}/members/{userId}',
     ]);
     expect(Object.keys(doc.components.schemas)).toEqual(
       expect.arrayContaining([
