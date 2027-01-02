@@ -174,3 +174,7 @@ After changing the embedding model, queue every issue again:
 INSERT INTO jobs (type, payload, max_attempts)
 SELECT 'issue.embed', jsonb_build_object('issueId', id), 5 FROM issues;
 ```
+
+## Security
+
+Every API route has an access rule that the tests enforce, along with checks for cross-project access, CSRF, SSRF, Markdown XSS and prompt injection. See [docs/security.md](docs/security.md).

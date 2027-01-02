@@ -51,7 +51,8 @@ export function createWebhooksModule({
     }),
   );
   const maintainer = [access.sessionOnly, createProjectGuard(db)('maintainer')];
-  const write = [createRateLimit(60), ...maintainer];
+  // Sign-in comes first, so the limit counts per user and anonymous calls cannot use it up.
+  const write = [access.sessionOnly, createRateLimit(60), createProjectGuard(db)('maintainer')];
   const router = Router({ mergeParams: true });
   router.get('/', ...maintainer, controller.list);
   router.post('/', ...write, createWebhookRequest, controller.create);
