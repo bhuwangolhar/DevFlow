@@ -53,6 +53,9 @@ export const envSchema = z
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     DEMO_MODE: booleanFlag,
+    // Render's free tier has no background workers, so the API runs the job loop there.
+    RUN_WORKER_IN_API: booleanFlag,
+    JOB_POLL_MS: z.coerce.number().int().min(100).max(60_000).default(2000),
   })
   .refine((env) => Boolean(env.GITHUB_CLIENT_ID) === Boolean(env.GITHUB_CLIENT_SECRET), {
     path: ['GITHUB_CLIENT_SECRET'],

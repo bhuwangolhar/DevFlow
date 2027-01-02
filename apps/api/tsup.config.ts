@@ -2,7 +2,12 @@ import { cp } from 'node:fs/promises';
 import { defineConfig } from 'tsup';
 
 export default defineConfig({
-  entry: { main: 'src/main.ts', migrate: 'src/db/migrate.ts', seed: 'src/db/seed.ts' },
+  entry: {
+    main: 'src/main.ts',
+    migrate: 'src/db/migrate.ts',
+    seed: 'src/db/seed.ts',
+    worker: 'src/worker.ts',
+  },
   format: ['esm'],
   platform: 'node',
   outDir: 'dist',

@@ -32,6 +32,8 @@ Pull request, then CI, then squash merge to `main`. Render deploys after CI pass
 | GITHUB_CLIENT_ID       | from the production OAuth App               |
 | GITHUB_CLIENT_SECRET   | from the production OAuth App (secret)      |
 | DEMO_MODE              | true                                        |
+| RUN_WORKER_IN_API      | true                                        |
+| JOB_POLL_MS            | 5000                                        |
 
 Render provides `PORT`. Vercel needs no variables.
 

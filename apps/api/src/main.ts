@@ -6,6 +6,7 @@ import { loadEnvOrExit } from './config/load-env';
 import { createDb, createPool } from './db/client';
 import { createDatabaseReadinessCheck } from './db/readiness';
 import { runMigrations } from './db/run-migrations';
+import { startWorker } from './start-worker';
 import { createGitHubClient } from './modules/auth';
 
 const env = loadEnvOrExit();
@@ -29,10 +30,12 @@ const github =
         clientSecret: env.GITHUB_CLIENT_SECRET,
       })
     : undefined;
+const db = createDb(pool);
+const worker = env.RUN_WORKER_IN_API ? startWorker(env, db, logger) : undefined;
 const app = createApp({
   env,
   logger,
-  db: createDb(pool),
+  db,
   github,
   readinessChecks: [createDatabaseReadinessCheck(pool)],
 });
@@ -48,7 +51,13 @@ const server = app.listen(env.PORT, (error?: Error) => {
 const shutdown = createShutdownHandler({
   server,
   logger,
+  // Longer than a job may run, and within Render's 30 s grace period.
+  timeoutMs: 25_000,
   cleanups: [
+    // Before the pool closes: jobs in progress still need it.
+    async () => {
+      await worker?.stop();
+    },
     async () => {
       await pool.end();
       logger.info('Database pool closed');

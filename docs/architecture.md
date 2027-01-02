@@ -40,6 +40,8 @@ queued --claim--> running --success--> succeeded
                      |--worker vanished--> queued or dead (stale reclaim)
 ```
 
+- Locally, compose runs a separate `worker` service. On Render's free tier the API process runs the same loop (`RUN_WORKER_IN_API=true`), so jobs pause while the service sleeps.
+- A job may run for 20 s, shutdown waits 25 s, and a job locked for over 2 minutes is treated as abandoned.
 - Jobs are enqueued inside the business transaction, so a rollback leaves none behind.
 - Workers claim with `FOR UPDATE SKIP LOCKED`, one job per claim.
 - Delivery is at least once: a worker can finish the work and crash before recording it. Handlers must be idempotent.
