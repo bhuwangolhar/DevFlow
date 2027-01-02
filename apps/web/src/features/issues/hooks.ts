@@ -23,7 +23,7 @@ export function useCreateIssue(projectId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateIssue) => createIssue(projectId, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key(projectId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects', projectId] }),
   });
 }
 
@@ -31,7 +31,7 @@ export function useUpdateIssue(projectId: string, number: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateIssue) => updateIssue(projectId, number, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key(projectId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects', projectId] }),
     onError: (error) => toast.add({ title: error.message, type: 'error' }),
   });
 }
