@@ -7,6 +7,9 @@ export interface Session {
   signInDemo: () => Promise<void>;
   signOut: () => Promise<void>;
   retry: () => void;
+  /** For the WebSocket handshake, which cannot go through the API client. */
+  getAccessToken: () => string | null;
+  refresh: () => Promise<boolean>;
 }
 
 const unavailable = () => Promise.reject(new Error('SessionProvider is missing'));
@@ -18,6 +21,8 @@ export const SessionContext = createContext<Session>({
   signInDemo: unavailable,
   signOut: unavailable,
   retry: () => undefined,
+  getAccessToken: () => null,
+  refresh: () => Promise.resolve(false),
 });
 
 export const useSession = (): Session => useContext(SessionContext);

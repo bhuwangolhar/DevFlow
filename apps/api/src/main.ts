@@ -6,6 +6,7 @@ import { loadEnvOrExit } from './config/load-env';
 import { createDb, createPool } from './db/client';
 import { createDatabaseReadinessCheck } from './db/readiness';
 import { runMigrations } from './db/run-migrations';
+import { createRealtime } from './modules/realtime';
 import { startWorker } from './start-worker';
 import { createGitHubClient } from './modules/auth';
 
@@ -48,8 +49,11 @@ const server = app.listen(env.PORT, (error?: Error) => {
   logger.info({ port: env.PORT }, 'API listening');
 });
 
+const realtime = createRealtime({ server, db, env, logger });
+
 const shutdown = createShutdownHandler({
   server,
+  beforeClose: () => realtime.close(),
   logger,
   // Longer than a job may run, and within Render's 30 s grace period.
   timeoutMs: 25_000,

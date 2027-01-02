@@ -35,7 +35,13 @@ Pull request, then CI, then squash merge to `main`. Render deploys after CI pass
 | RUN_WORKER_IN_API      | true                                        |
 | JOB_POLL_MS            | 5000                                        |
 
-Render provides `PORT`. Vercel needs no variables.
+Render provides `PORT`. Vercel needs one variable, set before building:
+
+| Variable        | Value                                  |
+| --------------- | -------------------------------------- |
+| VITE_SOCKET_URL | https://api.devflow.bhuvangolhar.space |
+
+WebSockets go straight to the API domain, because Vercel rewrites cannot carry them.
 
 ## Rollback
 

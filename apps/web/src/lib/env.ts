@@ -41,6 +41,8 @@ const apiBaseUrlSchema = z.preprocess(
 
 const webEnvSchema = z.object({
   VITE_API_BASE_URL: apiBaseUrlSchema,
+  // Empty: same origin (local). On Vercel: the API subdomain, since rewrites cannot carry sockets.
+  VITE_SOCKET_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https?$/ }).optional()),
 });
 
 export function parseWebEnv(source: Record<string, unknown>) {

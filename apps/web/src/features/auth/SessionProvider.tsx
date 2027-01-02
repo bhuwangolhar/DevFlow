@@ -48,6 +48,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Session>(
     () => ({
       ...state,
+      getAccessToken: () => token.current,
+      refresh,
       signInDemo: async () => {
         const session = await demoSignIn();
         queryClient.clear();

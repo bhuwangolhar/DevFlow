@@ -7,6 +7,8 @@ export interface ShutdownOptions {
   logger: Logger;
   timeoutMs?: number;
   cleanups?: ReadonlyArray<() => Promise<void>>;
+  /** Runs before the server closes, for long-lived connections it would wait on. */
+  beforeClose?: () => Promise<void>;
   exit?: (code: number) => void;
 }
 
@@ -24,7 +26,7 @@ function closeServer(server: Server): Promise<void> {
 }
 
 export function createShutdownHandler(options: ShutdownOptions): (signal: string) => Promise<void> {
-  const { server, logger, timeoutMs = 10_000, cleanups = [] } = options;
+  const { server, logger, timeoutMs = 10_000, cleanups = [], beforeClose } = options;
   const exit = options.exit ?? ((code: number) => process.exit(code));
   let shuttingDown = false;
 
@@ -40,6 +42,7 @@ export function createShutdownHandler(options: ShutdownOptions): (signal: string
     forceTimer.unref();
 
     try {
+      if (beforeClose) await beforeClose();
       if (server) await closeServer(server);
       for (const cleanup of cleanups) {
         await cleanup();

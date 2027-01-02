@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import type { DbExecutor, Transaction } from '../../common/unit-of-work';
 import { events } from './events.schema';
 
@@ -6,9 +6,19 @@ export type EventRow = typeof events.$inferSelect;
 export type NewEvent = typeof events.$inferInsert;
 
 const EVENT_LOCK_NAMESPACE = 17;
+export const EVENTS_CHANNEL = 'project_events';
 
 export function createEventsRepository(db: DbExecutor) {
   return {
+    async listAfter(projectId: string, after: number, limit: number): Promise<EventRow[]> {
+      return db
+        .select()
+        .from(events)
+        .where(and(eq(events.projectId, projectId), gt(events.id, after)))
+        .orderBy(asc(events.id))
+        .limit(limit);
+    },
+
     async list(projectId: string, limit: number, before: number | undefined): Promise<EventRow[]> {
       return db
         .select()
@@ -32,5 +42,8 @@ export async function insertEventInOrder(tx: Transaction, event: NewEvent): Prom
   const rows = await tx.insert(events).values(event).returning({ id: events.id });
   const row = rows[0];
   if (!row) throw new Error('Insert returned no row');
+  // Postgres delivers this only if the transaction commits. Ids only: the limit is 8 KB.
+  const payload = JSON.stringify({ projectId: event.projectId, id: row.id });
+  await tx.execute(sql`select pg_notify(${EVENTS_CHANNEL}, ${payload})`);
   return row.id;
 }

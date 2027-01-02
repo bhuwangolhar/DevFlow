@@ -46,3 +46,14 @@ queued --claim--> running --success--> succeeded
 - Workers claim with `FOR UPDATE SKIP LOCKED`, one job per claim.
 - Delivery is at least once: a worker can finish the work and crash before recording it. Handlers must be idempotent.
 - Finishing a job requires the worker id and attempt number of the claim, so a worker that lost its lease cannot overwrite a newer attempt.
+
+## Real-time
+
+```
+transaction: change + event + pg_notify  --commit-->  LISTEN connection  -->  read events after cursor  -->  Socket.IO room
+```
+
+- The notification carries ids only and is just a wake-up. Events are read from the table, so a lost notification loses nothing once the next one arrives.
+- Each API instance listens and serves its own sockets, so no Redis adapter is needed. WebSocket-only transport needs no sticky sessions.
+- A reconnecting client sends `lastEventId` and gets up to 200 missed events, or is told to reload.
+- Membership is checked at subscribe and at every send. A socket is closed when its access token expires.

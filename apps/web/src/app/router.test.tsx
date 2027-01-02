@@ -1,9 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeApi } from '@/test/fake-api';
 import { AppProviders } from './AppProviders';
 import { routes } from './router';
+
+// No server in jsdom: a socket that never connects.
+vi.mock('socket.io-client', () => ({
+  io: () => ({ on: () => undefined, emit: () => undefined, close: () => undefined }),
+}));
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const NOW = '2026-12-26T10:00:00.000Z';

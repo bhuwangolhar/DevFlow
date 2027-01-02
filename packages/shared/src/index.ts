@@ -10,4 +10,5 @@ export * from './contracts/issues';
 export * from './contracts/labels';
 export * from './contracts/health';
 export * from './contracts/projects';
+export * from './contracts/realtime';
 export * from './domain';
