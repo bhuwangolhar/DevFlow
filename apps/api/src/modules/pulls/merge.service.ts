@@ -3,12 +3,13 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
-  UnprocessableError,
+  NotMergeableError,
 } from '../../common/errors/app-error';
 import { createUnitOfWork } from '../../common/unit-of-work';
 import type { Database } from '../../db/client';
 import { recordEvent } from '../events';
 import { closeIssues } from '../issues';
+import { assessPull } from './protection.service';
 import { createPullsRepository } from './pulls.repository';
 import { createPullMapper, type Actor } from './pulls.service';
 
@@ -29,7 +30,9 @@ export function createMergeService(db: Database) {
         if (pull.headSha !== expectedHeadSha) {
           throw new ConflictError('The pull request has new changes. Reload and look again');
         }
-        if (pull.isDraft) throw new UnprocessableError('A draft cannot be merged');
+        // Judged again inside the lock: what the caller saw on screen may be out of date.
+        const { mergeable, reasons } = await assessPull(tx, pull);
+        if (!mergeable) throw new NotMergeableError(reasons);
 
         const merged = await repository.markMerged(pull.id, actor.userId);
         const closed = await closeIssues(

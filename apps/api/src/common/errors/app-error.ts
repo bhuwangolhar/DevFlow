@@ -50,6 +50,18 @@ export class ConflictError extends AppError {
   }
 }
 
+export class NotMergeableError extends AppError {
+  constructor(reasons: { code: string; message: string }[]) {
+    super({
+      statusCode: 409,
+      code: ERROR_CODES.NOT_MERGEABLE,
+      message: reasons.map((reason) => reason.message).join('. '),
+      details: { reasons },
+    });
+    this.name = 'NotMergeableError';
+  }
+}
+
 export class UnprocessableError extends AppError {
   constructor(message: string) {
     super({ statusCode: 422, code: ERROR_CODES.UNPROCESSABLE, message });

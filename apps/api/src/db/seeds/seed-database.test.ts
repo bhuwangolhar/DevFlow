@@ -55,3 +55,15 @@ describe('sandbox content', () => {
     expect(rows).toEqual([{ n: 4 }]);
   });
 });
+
+describe('sandbox branch protection', () => {
+  it('requires an approval and a passing check on main', async () => {
+    await seedDatabase(database.db);
+    const { rows } = await database.pool.query(
+      'select branch_pattern, required_approvals, required_check_names from branch_protection_rules',
+    );
+    expect(rows).toEqual([
+      { branch_pattern: 'main', required_approvals: 1, required_check_names: ['tests'] },
+    ]);
+  });
+});

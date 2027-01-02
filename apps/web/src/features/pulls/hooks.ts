@@ -10,6 +10,7 @@ import {
   fetchChecks,
   fetchComments,
   fetchFiles,
+  fetchMergeability,
   fetchPull,
   fetchPulls,
   fetchReviews,
@@ -48,7 +49,7 @@ function usePullMutation<TInput, TResult>(
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['projects', projectId] }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['projects', projectId] }),
     onError: (error) => toast.add({ title: error.message, type: 'error' }),
   });
 }
@@ -95,4 +96,11 @@ export const useChecks = (projectId: string, number: string) =>
   useQuery({
     queryKey: [...key(projectId), number, 'checks'],
     queryFn: ({ signal }) => fetchChecks(projectId, number, signal),
+  });
+
+export const useMergeability = (projectId: string, number: string, enabled: boolean) =>
+  useQuery({
+    queryKey: [...key(projectId), number, 'mergeability'],
+    queryFn: ({ signal }) => fetchMergeability(projectId, number, signal),
+    enabled,
   });
