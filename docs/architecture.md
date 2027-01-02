@@ -6,6 +6,8 @@
 | ----------------------------- | :----: | :---------: | :--------: | :---: |
 | Read the project and members  |  yes   |     yes     |    yes     |  yes  |
 | Create and update issues      |   no   |     yes     |    yes     |  yes  |
+| Comment; edit own comments    |   no   |     yes     |    yes     |  yes  |
+| Delete anyone's comment       |   no   |     no      |    yes     |  yes  |
 | Manage labels and states      |   no   |     no      |    yes     |  yes  |
 | Change project settings       |   no   |     no      |    yes     |  yes  |
 | Add, change or remove members |   no   |     no      |     no     |  yes  |

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { LabelChip } from '@/features/issues/components/LabelChip';
 import { useLabels } from '@/features/projects/hooks';
 import { useSettingsMutation } from '../hooks';
-import { ConfirmDelete } from './ConfirmDelete';
+import { ConfirmDelete } from '@/components/ConfirmDelete';
 
 export function LabelsSection({ projectId, canEdit }: { projectId: string; canEdit: boolean }) {
   const labels = useLabels(projectId);

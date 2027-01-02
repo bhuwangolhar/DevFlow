@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useMembers } from '@/features/projects/hooks';
 import { useSettingsMutation } from '../hooks';
-import { ConfirmDelete } from './ConfirmDelete';
+import { ConfirmDelete } from '@/components/ConfirmDelete';
 
 const roleOptions = ASSIGNABLE_ROLES.map((role) => (
   <option key={role} value={role}>

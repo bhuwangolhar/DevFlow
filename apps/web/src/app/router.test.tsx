@@ -118,6 +118,7 @@ describe('issues', () => {
       ...signedIn,
       [`GET ${base}`]: [200, { ...project, role: 'viewer' }],
       [`GET ${base}/issues/1`]: [200, issue],
+      [`GET ${base}/issues/1/comments`]: [200, { items: [], nextCursor: null }],
     });
     renderAt(`/app/projects/${ID}/issues/1`);
 
