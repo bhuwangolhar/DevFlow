@@ -61,6 +61,7 @@ export function createProjectsRouter(deps: ProjectsRouterDependencies): Router {
     memberRequest,
     controller.removeMember,
   );
+  router.get('/:projectId/states', requireRole('viewer'), controller.listStates);
   addLabelRoutes(router, { db, requireRole, writeLimit });
   return router;
 }

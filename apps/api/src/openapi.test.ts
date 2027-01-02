@@ -31,6 +31,7 @@ describe('API documentation', () => {
       '/api/v1/projects/{projectId}/labels/{labelId}',
       '/api/v1/projects/{projectId}/members',
       '/api/v1/projects/{projectId}/members/{userId}',
+      '/api/v1/projects/{projectId}/states',
     ]);
     expect(Object.keys(doc.components.schemas)).toEqual(
       expect.arrayContaining([

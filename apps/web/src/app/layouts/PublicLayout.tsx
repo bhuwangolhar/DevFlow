@@ -10,9 +10,9 @@ export function PublicLayout() {
         <nav aria-label="Primary" className="mx-auto flex max-w-3xl items-center gap-4 p-4">
           <span className="font-semibold">DevFlow</span>
           <NavLink to="/" end>
-            Status
+            Sign in
           </NavLink>
-          <NavLink to="/login">Sign in</NavLink>
+          <NavLink to="/status">Status</NavLink>
         </nav>
       </header>
       <main id="main" className="mx-auto max-w-3xl p-4">

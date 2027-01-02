@@ -128,3 +128,42 @@
     @apply font-sans;
   }
 }
+
+@layer components {
+  .markdown {
+    @apply space-y-3 text-sm leading-relaxed break-words;
+  }
+  .markdown :is(h1, h2, h3) {
+    @apply font-semibold;
+  }
+  .markdown h1 {
+    @apply text-xl;
+  }
+  .markdown h2 {
+    @apply text-lg;
+  }
+  .markdown ul {
+    @apply list-disc pl-5;
+  }
+  .markdown ol {
+    @apply list-decimal pl-5;
+  }
+  .markdown a {
+    @apply underline;
+  }
+  .markdown code {
+    @apply rounded bg-muted px-1 font-mono;
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-lg bg-muted p-3;
+  }
+  .markdown table {
+    @apply block overflow-x-auto;
+  }
+  .markdown :is(th, td) {
+    @apply border px-2 py-1;
+  }
+  .markdown blockquote {
+    @apply border-l-4 pl-3 text-muted-foreground;
+  }
+}
