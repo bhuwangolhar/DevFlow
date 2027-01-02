@@ -25,6 +25,7 @@ describe('parseEnv', () => {
       AI_PROVIDER: 'mock',
       GEMINI_MODEL: 'gemini-3.5-flash-lite',
       AI_DAILY_RUN_LIMIT: 50,
+      AI_DAILY_EMBED_LIMIT: 500,
       APP_ORIGIN: 'http://localhost:5173',
       ...SECRETS,
       DEMO_MODE: false,

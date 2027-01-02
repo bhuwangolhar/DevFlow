@@ -1,6 +1,6 @@
 import { createIssueSchema } from '@devflow/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { FormRow, Textarea } from '@/components/form-controls';
@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { useProjectId } from '@/features/projects/hooks';
-import { useCreateIssue } from '../hooks';
+import { useDebounced } from '@/lib/useDebounced';
+import { PossibleDuplicates } from '../components/PossibleDuplicates';
+import { useCreateIssue, useDraftDuplicates } from '../hooks';
 
 export function NewIssuePage() {
   usePageTitle('New issue');
@@ -25,6 +27,12 @@ export function NewIssuePage() {
     defaultValues: { title: '', body: '' },
   });
   const { errors } = form.formState;
+  const title = useWatch({ control: form.control, name: 'title' }) ?? '';
+  const body = useWatch({ control: form.control, name: 'body' }) ?? '';
+  // Waits for a pause in typing before asking.
+  const draftTitle = useDebounced(title.trim(), 800);
+  const draftBody = useDebounced(body, 800);
+  const duplicates = useDraftDuplicates(projectId, draftTitle, draftBody);
 
   const submit = form.handleSubmit((values) => {
     create.mutate(values, {
@@ -51,6 +59,7 @@ export function NewIssuePage() {
       <FormRow label="Description (Markdown)" htmlFor="body" error={errors.body?.message}>
         <Textarea id="body" {...form.register('body')} />
       </FormRow>
+      <PossibleDuplicates projectId={projectId} items={duplicates.data?.items ?? []} newTab />
       <Button type="submit" disabled={create.isPending}>
         Create issue
       </Button>

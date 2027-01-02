@@ -18,7 +18,8 @@ import { formatDateTime } from '@/lib/format';
 import { Comments } from '../components/Comments';
 import { EditIssueForm } from '../components/EditIssueForm';
 import { LabelChip } from '../components/LabelChip';
-import { useIssue, useUpdateIssue } from '../hooks';
+import { PossibleDuplicates } from '../components/PossibleDuplicates';
+import { useDuplicates, useIssue, useUpdateIssue } from '../hooks';
 
 export function IssueDetailPage() {
   const { number = '' } = useParams();
@@ -33,6 +34,7 @@ function IssueDetail({ number }: { number: string }) {
   const states = useStates(projectId);
   const labels = useLabels(projectId);
   const members = useMembers(projectId);
+  const duplicates = useDuplicates(projectId, number);
   const update = useUpdateIssue(projectId, Number(number));
   const [editing, setEditing] = useState(false);
   usePageTitle(issue ? `${issue.title} #${String(issue.number)}` : 'Issue');
@@ -86,6 +88,7 @@ function IssueDetail({ number }: { number: string }) {
             )}
           </>
         )}
+        <PossibleDuplicates projectId={projectId} items={duplicates.data?.items ?? []} />
         <Comments
           projectId={projectId}
           number={number}

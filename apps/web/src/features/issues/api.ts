@@ -1,4 +1,11 @@
-import { issueListSchema, issueSchema, type CreateIssue, type UpdateIssue } from '@devflow/shared';
+import {
+  duplicatesSchema,
+  issueListSchema,
+  issueSchema,
+  type CreateIssue,
+  type DuplicateCheck,
+  type UpdateIssue,
+} from '@devflow/shared';
 import { api } from '@/lib/api';
 
 export interface IssueFilters {
@@ -37,4 +44,15 @@ export const updateIssue = (projectId: string, number: number, body: UpdateIssue
     method: 'PATCH',
     body,
     schema: issueSchema,
+  });
+
+export const fetchDuplicates = (projectId: string, number: string, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/${number}/duplicates`, { schema: duplicatesSchema, signal });
+
+export const checkDraft = (projectId: string, body: DuplicateCheck, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/duplicates`, {
+    method: 'POST',
+    body,
+    schema: duplicatesSchema,
+    signal,
   });

@@ -12,8 +12,10 @@ import {
   timestamp,
   unique,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
 import { createdAt, id, updatedAt } from '../../common/db/columns';
+import { EMBEDDING_DIMENSIONS } from '../ai/llm-provider';
 import { labels, projectMembers, projects, workflowStates } from '../projects/projects.schema';
 import { users } from '../users/users.schema';
 
@@ -127,5 +129,27 @@ export const issueComments = pgTable(
     index('idx_issue_comments_issue_id_created_at_id').on(table.issueId, table.createdAt, table.id),
     index('idx_issue_comments_author_id').on(table.authorId),
     check('ck_issue_comments_body_not_blank', sql`length(trim(${table.body})) > 0`),
+  ],
+);
+
+/** One vector per issue, for finding possible duplicates. */
+export const issueEmbeddings = pgTable(
+  'issue_embeddings',
+  {
+    issueId: uuid().notNull(),
+    embedding: vector({ dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    /** Vectors from different models cannot be compared. */
+    model: text().notNull(),
+    contentHash: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_issue_embeddings', columns: [table.issueId] }),
+    foreignKey({
+      name: 'fk_issue_embeddings_issue_id',
+      columns: [table.issueId],
+      foreignColumns: [issues.id],
+    }).onDelete('cascade'),
+    index('idx_issue_embeddings_embedding').using('hnsw', table.embedding.op('vector_cosine_ops')),
   ],
 );

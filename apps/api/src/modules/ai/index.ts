@@ -6,6 +6,8 @@ import { createLlmProvider } from './create-provider';
 export { AiLimitError, createAiService, type AiService } from './ai.service';
 export { EMBEDDING_DIMENSIONS, LlmOutputError, type LlmProvider } from './llm-provider';
 export { createMockProvider } from './mock-provider';
+export { redactSecrets } from './redaction';
+export { cosineSimilarity, duplicateThreshold, precisionRecall } from './similarity';
 export { CUT_MARKER } from './token-budget';
 export {
   buildPrSummaryPrompt,
@@ -18,5 +20,6 @@ export function createAiModule(env: Env, db: Database): AiService {
     db,
     provider: createLlmProvider(env),
     dailyLimit: env.AI_DAILY_RUN_LIMIT,
+    embeddingLimit: env.AI_DAILY_EMBED_LIMIT,
   });
 }

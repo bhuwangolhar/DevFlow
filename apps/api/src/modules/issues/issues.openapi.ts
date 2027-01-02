@@ -2,6 +2,8 @@ import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
   boardSchema,
   createIssueSchema,
+  duplicateCheckSchema,
+  duplicatesSchema,
   errorResponseSchema,
   issueListQuerySchema,
   issueListSchema,
@@ -67,5 +69,22 @@ export function registerIssuePaths(registry: OpenAPIRegistry): void {
     summary: 'Columns and cards in board order (viewer)',
     request: { params: project },
     responses: { 200: { description: 'The board', ...jsonContent(boardSchema) }, default: error },
+  });
+  const duplicates = { description: 'Similar issues', ...jsonContent(duplicatesSchema) };
+  registry.registerPath({
+    ...common,
+    method: 'get',
+    path: `${base}/{number}/duplicates`,
+    summary: 'Possible duplicates of an issue (viewer)',
+    request: { params: issueParamsSchema },
+    responses: { 200: duplicates, default: error },
+  });
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${base}/duplicates`,
+    summary: 'Possible duplicates of a draft (contributor, session only)',
+    request: { params: project, body: jsonContent(duplicateCheckSchema) },
+    responses: { 200: duplicates, default: error },
   });
 }

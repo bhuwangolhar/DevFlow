@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=../../.env --enable-source-maps dist/main.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
+    "ai:eval": "tsx --env-file-if-exists=../../.env src/ai-eval.ts",
     "ai:check": "tsx --env-file-if-exists=../../.env src/ai-check.ts",
     "db:seed": "tsx --env-file-if-exists=../../.env src/db/seed.ts",
     "test": "vitest run",

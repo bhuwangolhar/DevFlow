@@ -87,11 +87,14 @@ async function runJobs(env: Env = localEnv()) {
   if (!handler) throw new Error('No handler');
   let job = await queue.claim();
   while (job) {
-    await handler.run(job.payload, {
-      jobId: job.id,
-      attempt: job.attempts,
-      signal: new AbortController().signal,
-    });
+    // Issues also queue other work, which this test has no handler for.
+    if (job.type === handler.type) {
+      await handler.run(job.payload, {
+        jobId: job.id,
+        attempt: job.attempts,
+        signal: new AbortController().signal,
+      });
+    }
     await queue.succeed(job);
     job = await queue.claim();
   }
@@ -99,14 +102,16 @@ async function runJobs(env: Env = localEnv()) {
 
 const count = async (table: 'webhook_deliveries' | 'jobs') => {
   const { rows } = await database.pool.query<{ n: number }>(
-    `select count(*)::int as n from ${table}`,
+    table === 'jobs'
+      ? "select count(*)::int as n from jobs where type = 'webhook.deliver'"
+      : `select count(*)::int as n from ${table}`,
   );
   return rows[0]?.n;
 };
 
 const queuedJobs = async () => {
   const { rows } = await database.pool.query<{ n: number }>(
-    "select count(*)::int as n from jobs where status = 'queued'",
+    "select count(*)::int as n from jobs where status = 'queued' and type = 'webhook.deliver'",
   );
   return rows[0]?.n;
 };
@@ -385,6 +390,7 @@ describe('retries', () => {
     const { subscribe, openIssue, log } = await setup();
     const hook = await subscribe(url);
     await openIssue();
+    await database.pool.query("delete from jobs where type <> 'webhook.deliver'");
     const job = await createJobQueue(database.db, 'a').claim();
     const [handler] = createWebhookJobHandlers(localEnv(), database.db);
     const context = { jobId: job?.id ?? '', attempt: 1, signal: new AbortController().signal };

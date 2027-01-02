@@ -77,7 +77,8 @@ export function createGeminiProvider({
       for (const text of texts) {
         const response = await client.embedContent({
           model: GEMINI_EMBEDDING_MODEL,
-          contents: text,
+          // This model takes the task as part of the text, not as a parameter.
+          contents: `task: sentence similarity | query: ${text}`,
           config: {
             outputDimensionality: EMBEDDING_DIMENSIONS,
             abortSignal: AbortSignal.timeout(EMBED_TIMEOUT_MS),
