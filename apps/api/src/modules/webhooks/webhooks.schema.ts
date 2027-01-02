@@ -62,7 +62,8 @@ export const webhookDeliveries = pgTable(
       .notNull()
       .default('pending'),
     attempts: integer().notNull().default(0),
-    /** Used by the retry schedule in Step 27. */
+    /** The attempt count when the current round began, so a redelivery gets new retries. */
+    retriesFrom: integer().notNull().default(0),
     nextAttemptAt: timestamp({ withTimezone: true }),
     responseStatus: integer(),
     responseSnippet: text(),

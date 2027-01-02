@@ -2,6 +2,7 @@ import {
   createdWebhookSchema,
   createWebhookSchema,
   deliveryListSchema,
+  deliverySchema,
   WEBHOOK_EVENT_TYPES,
   webhookListSchema,
   webhookSchema,
@@ -25,9 +26,10 @@ import { formatDateTime } from '@/lib/format';
 
 const onError = (error: Error) => toast.add({ title: error.message, type: 'error' });
 
-function outcome({ status, responseStatus, durationMs }: WebhookDelivery): string {
+function outcome({ status, attempts, responseStatus, durationMs }: WebhookDelivery): string {
   return [
-    status,
+    STATUS_TEXT[status],
+    attempts > 1 && `${String(attempts)} attempts`,
     responseStatus !== null && `HTTP ${String(responseStatus)}`,
     durationMs !== null && `${String(durationMs)} ms`,
   ]
@@ -35,7 +37,36 @@ function outcome({ status, responseStatus, durationMs }: WebhookDelivery): strin
     .join(', ');
 }
 
+const STATUS_TEXT = {
+  pending: 'waiting',
+  succeeded: 'succeeded',
+  failed: 'failed',
+  dead: 'gave up',
+};
+
+/** Fast while something is about to happen; slow while a retry is hours away. */
+function pollInterval(deliveries: WebhookDelivery[]): number | false {
+  const waiting = deliveries.filter((delivery) => delivery.status === 'pending');
+  if (waiting.length === 0) return false;
+  const soon = waiting.some(
+    ({ nextAttemptAt }) =>
+      nextAttemptAt === null || Date.parse(nextAttemptAt) - Date.now() < 15_000,
+  );
+  return soon ? 2_000 : 30_000;
+}
+
 export function DeliveryLog({ path }: { path: string }) {
+  const queryClient = useQueryClient();
+  const redeliver = useMutation({
+    mutationFn: (id: string) =>
+      api.request(`${path}/deliveries/${id}/redeliver`, {
+        method: 'POST',
+        schema: deliverySchema,
+      }),
+    onSuccess: () => toast.add({ title: 'Queued to send again', type: 'success' }),
+    onError,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['webhook-deliveries', path] }),
+  });
   const log = useInfiniteQuery({
     queryKey: ['webhook-deliveries', path],
     queryFn: ({ pageParam, signal }) =>
@@ -47,9 +78,7 @@ export function DeliveryLog({ path }: { path: string }) {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     // Deliveries are sent in the background, so keep looking while any is waiting.
     refetchInterval: (query) =>
-      query.state.data?.pages.some((page) => page.items.some((item) => item.status === 'pending'))
-        ? 2000
-        : false,
+      pollInterval(query.state.data?.pages.flatMap((page) => page.items) ?? []),
   });
 
   if (log.isPending) return <Loading />;
@@ -76,7 +105,11 @@ export function DeliveryLog({ path }: { path: string }) {
             <li key={delivery.id} className="space-y-1 p-2">
               <p>
                 <code>{delivery.eventType}</code>{' '}
-                <span className={delivery.status === 'failed' ? 'text-destructive' : undefined}>
+                <span
+                  className={
+                    ['failed', 'dead'].includes(delivery.status) ? 'text-destructive' : undefined
+                  }
+                >
                   {outcome(delivery)}
                 </span>
               </p>
@@ -88,6 +121,17 @@ export function DeliveryLog({ path }: { path: string }) {
                     {delivery.responseSnippet}
                   </pre>
                 </details>
+              )}
+              {delivery.status !== 'pending' && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={redeliver.isPending}
+                  aria-label={`Redeliver ${delivery.eventType}`}
+                  onClick={() => redeliver.mutate(delivery.id)}
+                >
+                  Redeliver
+                </Button>
               )}
             </li>
           ))}

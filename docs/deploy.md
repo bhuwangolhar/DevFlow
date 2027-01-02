@@ -16,25 +16,26 @@ Pull request, then CI, then squash merge to `main`. Render deploys after CI pass
 
 ## Environment (Render)
 
-| Variable               | Value                                         |
-| ---------------------- | --------------------------------------------- |
-| NODE_ENV               | production                                    |
-| LOG_LEVEL              | info                                          |
-| CORS_ORIGINS           | https://devflow.bhuvangolhar.space            |
-| TRUST_PROXY            | measured `forwardedHops`                      |
-| DATABASE_URL           | pooled string, role `devflow_app` (secret)    |
-| DATABASE_DIRECT_URL    | direct string, role `neondb_owner` (secret)   |
-| DB_POOL_MAX            | 5                                             |
-| RUN_MIGRATIONS_ON_BOOT | true                                          |
-| APP_ORIGIN             | https://devflow.bhuvangolhar.space            |
-| JWT_ACCESS_SECRET      | random, 32+ characters (secret)               |
-| COOKIE_SECRET          | different random value (secret)               |
-| ENCRYPTION_KEY         | different random value; never change (secret) |
-| GITHUB_CLIENT_ID       | from the production OAuth App                 |
-| GITHUB_CLIENT_SECRET   | from the production OAuth App (secret)        |
-| DEMO_MODE              | true                                          |
-| RUN_WORKER_IN_API      | true                                          |
-| JOB_POLL_MS            | 5000                                          |
+| Variable                      | Value                                         |
+| ----------------------------- | --------------------------------------------- |
+| NODE_ENV                      | production                                    |
+| LOG_LEVEL                     | info                                          |
+| CORS_ORIGINS                  | https://devflow.bhuvangolhar.space            |
+| TRUST_PROXY                   | measured `forwardedHops`                      |
+| DATABASE_URL                  | pooled string, role `devflow_app` (secret)    |
+| DATABASE_DIRECT_URL           | direct string, role `neondb_owner` (secret)   |
+| DB_POOL_MAX                   | 5                                             |
+| RUN_MIGRATIONS_ON_BOOT        | true                                          |
+| APP_ORIGIN                    | https://devflow.bhuvangolhar.space            |
+| JWT_ACCESS_SECRET             | random, 32+ characters (secret)               |
+| COOKIE_SECRET                 | different random value (secret)               |
+| ENCRYPTION_KEY                | different random value; never change (secret) |
+| ALLOW_PRIVATE_WEBHOOK_TARGETS | leave unset; the API refuses to start if true |
+| GITHUB_CLIENT_ID              | from the production OAuth App                 |
+| GITHUB_CLIENT_SECRET          | from the production OAuth App (secret)        |
+| DEMO_MODE                     | true                                          |
+| RUN_WORKER_IN_API             | true                                          |
+| JOB_POLL_MS                   | 5000                                          |
 
 Render provides `PORT`. Vercel needs one variable, set before building:
 
@@ -73,3 +74,8 @@ WebSockets go straight to the API domain, because Vercel rewrites cannot carry t
 - Requests sent straight to the API domain have one proxy hop fewer, so their client IP can be spoofed.
 - Vercel preview deployments proxy `/api` to the production API.
 - No load testing against hosted services.
+
+## Webhook limits on free hosting
+
+- Retries are jobs in Postgres, so they survive a restart, but nothing runs while Render sleeps. A retry that falls due then is sent after the next wake-up.
+- Demo visitors can add webhooks to public addresses. Rate limits and the 10-per-project limit bound this.

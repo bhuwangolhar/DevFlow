@@ -5,13 +5,14 @@ import {
   deliveryListQuerySchema,
   deliveryListSchema,
   errorResponseSchema,
+  deliverySchema,
   updateWebhookSchema,
   webhookListSchema,
   webhookSchema,
 } from '@devflow/shared';
 import { z } from 'zod';
 import { jsonContent } from '../../common/openapi/json-content';
-import { webhookParamsSchema } from './webhooks.controller';
+import { deliveryParamsSchema, webhookParamsSchema } from './webhooks.controller';
 
 export function registerWebhookPaths(registry: OpenAPIRegistry): void {
   const base = '/api/v1/projects/{projectId}/webhooks';
@@ -67,5 +68,13 @@ export function registerWebhookPaths(registry: OpenAPIRegistry): void {
       200: { description: 'A page', ...jsonContent(deliveryListSchema) },
       default: error,
     },
+  });
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${base}/{webhookId}/deliveries/{deliveryId}/redeliver`,
+    summary: 'Send a finished delivery again (maintainer)',
+    request: { params: deliveryParamsSchema },
+    responses: { 202: { description: 'Queued', ...jsonContent(deliverySchema) }, default: error },
   });
 }

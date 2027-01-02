@@ -8,11 +8,12 @@ const delivery = {
   id: '7b1f4c2e-9a3d-4f6b-8c21-5d0e7a9b4c13',
   eventId: 4,
   eventType: 'pr.merged',
-  status: 'failed',
-  attempts: 1,
+  status: 'dead',
+  attempts: 8,
   responseStatus: 500,
   responseSnippet: 'receiver broke',
   durationMs: 12,
+  nextAttemptAt: null,
   createdAt: '2026-12-29T10:00:00.000Z',
 };
 
@@ -33,7 +34,8 @@ describe('delivery log', () => {
     );
 
     expect(await screen.findByText('pr.merged')).toBeTruthy();
-    expect(screen.getByText('failed, HTTP 500, 12 ms')).toBeTruthy();
+    expect(screen.getByText('gave up, 8 attempts, HTTP 500, 12 ms')).toBeTruthy();
     expect(screen.getByText('receiver broke')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Redeliver pr.merged' })).toBeTruthy();
   });
 });

@@ -7,6 +7,9 @@ import type { WebhooksService } from './webhooks.service';
 
 export const webhookParamsSchema = z.object({ projectId: z.uuid(), webhookId: z.uuid() });
 
+export const deliveryParamsSchema = webhookParamsSchema.extend({ deliveryId: z.uuid() });
+
+export const redeliverRequest = validate({ params: deliveryParamsSchema });
 export const createWebhookRequest = validate({ body: createWebhookSchema });
 export const updateWebhookRequest = validate({
   params: webhookParamsSchema,
@@ -37,6 +40,12 @@ export function createWebhooksController(service: WebhooksService) {
       const { params } = webhookRequest.data(req);
       await service.remove(getMembership(res).projectId, params.webhookId);
       res.status(204).end();
+    },
+    redeliver: async (req: Request, res: Response): Promise<void> => {
+      const { webhookId, deliveryId } = redeliverRequest.data(req).params;
+      const { projectId } = getMembership(res);
+      // Accepted, not done: the worker sends it.
+      res.status(202).json(await service.redeliver(projectId, webhookId, deliveryId));
     },
     deliveries: async (req: Request, res: Response): Promise<void> => {
       const { params, query } = listDeliveriesRequest.data(req);

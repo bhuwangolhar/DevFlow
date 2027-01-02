@@ -43,6 +43,6 @@ export async function queueDeliveries(tx: Transaction, event: RecordedEvent): Pr
 
   const deliveryIds = await repository.insertDeliveries(subscriptionIds, event.id, envelope);
   for (const deliveryId of deliveryIds) {
-    await enqueue(tx, deliverWebhook, { deliveryId });
+    await enqueue(tx, deliverWebhook, { deliveryId, attempt: 0 });
   }
 }

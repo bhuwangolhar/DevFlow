@@ -9,10 +9,13 @@ import {
   type Webhook,
 } from '@devflow/shared';
 import type { SecretBox } from '../../common/crypto/secret-box';
-import { NotFoundError, UnprocessableError } from '../../common/errors/app-error';
+import { ConflictError, NotFoundError, UnprocessableError } from '../../common/errors/app-error';
 import { createUnitOfWork } from '../../common/unit-of-work';
 import type { Database } from '../../db/client';
+import { enqueue } from '../jobs';
 import { createProjectCatalog } from '../projects';
+import { assertAllowedUrl, BlockedTargetError, type TargetPolicy } from './address-guard';
+import { deliverWebhook } from './deliver-webhook';
 import {
   createWebhooksRepository,
   type DeliveryRow,
@@ -30,6 +33,7 @@ const toDeliveryDto = (row: DeliveryRow) =>
     ...row,
     eventType: (row.payload as { type: string }).type,
     createdAt: row.createdAt.toISOString(),
+    nextAttemptAt: row.nextAttemptAt?.toISOString() ?? null,
   });
 
 const notFound = () => new NotFoundError('Webhook not found');
@@ -37,19 +41,20 @@ const notFound = () => new NotFoundError('Webhook not found');
 export interface WebhooksServiceOptions {
   db: Database;
   secretBox: SecretBox;
-  /** False on a public deployment until outbound addresses are checked (Step 27). */
-  enabled: boolean;
+  policy: TargetPolicy;
 }
 
-export function createWebhooksService({ db, secretBox, enabled }: WebhooksServiceOptions) {
+export function createWebhooksService({ db, secretBox, policy }: WebhooksServiceOptions) {
   const unitOfWork = createUnitOfWork(db);
   const repository = createWebhooksRepository(db);
 
-  function assertEnabled(): void {
-    if (!enabled) {
-      throw new UnprocessableError(
-        'Webhooks are switched off on this deployment until address checks are in place',
-      );
+  /** Early feedback only. The check that protects the network runs at send time. */
+  function assertAllowed(url: string): void {
+    try {
+      assertAllowedUrl(url, policy);
+    } catch (error) {
+      if (error instanceof BlockedTargetError) throw new UnprocessableError(error.message);
+      throw error;
     }
   }
 
@@ -59,7 +64,7 @@ export function createWebhooksService({ db, secretBox, enabled }: WebhooksServic
     },
 
     async create(projectId: string, userId: string, input: CreateWebhook): Promise<CreatedWebhook> {
-      assertEnabled();
+      assertAllowed(input.url);
       const secret = `whsec_${randomBytes(32).toString('base64url')}`;
       const row = await unitOfWork(async (tx) => {
         // Parallel requests take turns, so the limit cannot be overshot.
@@ -82,8 +87,7 @@ export function createWebhooksService({ db, secretBox, enabled }: WebhooksServic
     },
 
     async update(projectId: string, id: string, patch: UpdateWebhook): Promise<Webhook> {
-      // Switching one off is always allowed.
-      if (patch.url !== undefined || patch.isActive === true) assertEnabled();
+      if (patch.url !== undefined) assertAllowed(patch.url);
       const row = await repository.update(projectId, id, patch);
       if (!row) throw notFound();
       return toDto(row);
@@ -91,6 +95,23 @@ export function createWebhooksService({ db, secretBox, enabled }: WebhooksServic
 
     async remove(projectId: string, id: string): Promise<void> {
       if (!(await repository.delete(projectId, id))) throw notFound();
+    },
+
+    async redeliver(projectId: string, id: string, deliveryId: string) {
+      const webhook = await repository.find(projectId, id);
+      if (!webhook) throw notFound();
+      if (!webhook.isActive) throw new UnprocessableError('Enable the webhook first');
+
+      return unitOfWork(async (tx) => {
+        const scoped = createWebhooksRepository(tx);
+        if (!(await scoped.findDelivery(id, deliveryId))) {
+          throw new NotFoundError('Delivery not found');
+        }
+        const reopened = await scoped.reopenDelivery(deliveryId);
+        if (!reopened) throw new ConflictError('This delivery is already waiting to be sent');
+        await enqueue(tx, deliverWebhook, { deliveryId, attempt: reopened.attempts });
+        return toDeliveryDto(reopened);
+      });
     },
 
     async deliveries(projectId: string, id: string, { cursor, limit }: DeliveryListQuery) {

@@ -1,4 +1,4 @@
-import { and, arrayContains, asc, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, desc, eq, lt, ne, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import { webhookDeliveries, webhookSubscriptions } from './webhooks.schema';
 
@@ -8,7 +8,10 @@ export type NewSubscription = typeof webhookSubscriptions.$inferInsert;
 export type SubscriptionPatch = Partial<Pick<SubscriptionRow, 'url' | 'eventTypes' | 'isActive'>>;
 
 export interface AttemptOutcome {
-  status: 'succeeded' | 'failed';
+  /** 'pending' means another attempt is scheduled. */
+  status: 'pending' | 'succeeded' | 'failed' | 'dead';
+  /** Set only with 'pending'. */
+  retryInMs?: number;
   responseStatus: number | null;
   responseSnippet: string | null;
   durationMs: number | null;
@@ -101,12 +104,65 @@ export function createWebhooksRepository(db: DbExecutor) {
       return rows[0];
     },
 
-    /** Only a pending delivery changes, so a second run of the same job cannot rewrite history. */
-    async recordAttempt(deliveryId: string, outcome: AttemptOutcome): Promise<void> {
-      await db
+    /**
+     * Matches only the attempt the caller made. If another run of the job recorded it
+     * first, nothing changes and false is returned, so no second retry chain starts.
+     */
+    async recordAttempt(
+      deliveryId: string,
+      attempt: number,
+      { retryInMs, ...outcome }: AttemptOutcome,
+    ): Promise<boolean> {
+      const rows = await db
         .update(webhookDeliveries)
-        .set({ ...outcome, attempts: sql`${webhookDeliveries.attempts} + 1` })
-        .where(and(eq(webhookDeliveries.id, deliveryId), eq(webhookDeliveries.status, 'pending')));
+        .set({
+          ...outcome,
+          attempts: attempt + 1,
+          nextAttemptAt:
+            retryInMs === undefined ? null : sql`now() + ${retryInMs} * interval '1 millisecond'`,
+        })
+        .where(
+          and(
+            eq(webhookDeliveries.id, deliveryId),
+            eq(webhookDeliveries.status, 'pending'),
+            eq(webhookDeliveries.attempts, attempt),
+          ),
+        )
+        .returning({ id: webhookDeliveries.id });
+      return rows.length > 0;
+    },
+
+    async findDelivery(
+      subscriptionId: string,
+      deliveryId: string,
+    ): Promise<DeliveryRow | undefined> {
+      const rows = await db
+        .select()
+        .from(webhookDeliveries)
+        .where(
+          and(
+            eq(webhookDeliveries.subscriptionId, subscriptionId),
+            eq(webhookDeliveries.id, deliveryId),
+          ),
+        );
+      return rows[0];
+    },
+
+    /**
+     * Puts a finished delivery back in the queue with a full set of retries. Returns
+     * undefined if it is still pending, so two clicks cannot queue it twice.
+     */
+    async reopenDelivery(deliveryId: string): Promise<DeliveryRow | undefined> {
+      const rows = await db
+        .update(webhookDeliveries)
+        .set({
+          status: 'pending',
+          retriesFrom: sql`${webhookDeliveries.attempts}`,
+          nextAttemptAt: null,
+        })
+        .where(and(eq(webhookDeliveries.id, deliveryId), ne(webhookDeliveries.status, 'pending')))
+        .returning();
+      return rows[0];
     },
 
     listDeliveries(

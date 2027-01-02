@@ -52,6 +52,8 @@ export const envSchema = z
     COOKIE_SECRET: secret,
     // Encrypts webhook signing secrets at rest. Changing it makes stored ones unreadable.
     ENCRYPTION_KEY: secret,
+    // Development only: lets webhooks reach localhost and private networks.
+    ALLOW_PRIVATE_WEBHOOK_TARGETS: booleanFlag,
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     DEMO_MODE: booleanFlag,
@@ -62,6 +64,11 @@ export const envSchema = z
   .refine((env) => Boolean(env.GITHUB_CLIENT_ID) === Boolean(env.GITHUB_CLIENT_SECRET), {
     path: ['GITHUB_CLIENT_SECRET'],
     message: 'set both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET, or neither',
+  })
+  // A public deployment must never be able to reach its own network.
+  .refine((env) => !(env.ALLOW_PRIVATE_WEBHOOK_TARGETS && env.APP_ORIGIN.startsWith('https:')), {
+    path: ['ALLOW_PRIVATE_WEBHOOK_TARGETS'],
+    message: 'must stay false when APP_ORIGIN is https',
   })
   .transform((env) => ({
     ...env,

@@ -72,6 +72,8 @@ export const deliverySchema = z
     responseStatus: z.number().int().nullable(),
     responseSnippet: z.string().nullable(),
     durationMs: z.number().int().nullable(),
+    /** When a failed delivery will be tried again. */
+    nextAttemptAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),
   })
   .meta({ id: 'WebhookDelivery' });
