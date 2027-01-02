@@ -26,7 +26,7 @@ export function ActivityPage() {
             <li key={event.id} className="p-3 text-sm">
               <span className="font-medium">{event.actor.displayName}</span> {describeEvent(event)}{' '}
               <Link
-                to={`../${event.type.startsWith('pr.') ? 'pulls' : 'issues'}/${String(event.payload.number)}`}
+                to={`../${event.type.startsWith('issue.') ? 'issues' : 'pulls'}/${String(event.payload.number)}`}
                 className="underline"
               >
                 #{event.payload.number} {event.payload.title}

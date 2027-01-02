@@ -19,6 +19,9 @@ erDiagram
   users ||--o{ pull_requests : opens
   pull_requests ||--o{ pull_request_files : changes
   pull_requests ||--o{ pr_reviews : receives
+  users ||--o{ api_tokens : creates
+  pull_requests ||--o{ check_runs : has
+  api_tokens ||--o{ check_runs : reports
   pull_requests ||--o{ pr_comments : has
   pr_comments ||--o{ pr_comments : replies
 
@@ -181,5 +184,30 @@ erDiagram
     uuid parent_id FK
     timestamptz resolved_at
     timestamptz created_at
+  }
+  api_tokens {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text token_prefix
+    text token_hash UK
+    text_array scopes
+    timestamptz expires_at
+    timestamptz last_used_at
+    timestamptz revoked_at
+    timestamptz created_at
+  }
+  check_runs {
+    uuid id PK
+    uuid pull_request_id FK
+    text head_sha
+    text name
+    text status
+    text conclusion
+    text summary
+    text details_url
+    uuid created_by_token_id FK
+    timestamptz created_at
+    timestamptz updated_at
   }
 ```

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHECK_CONCLUSIONS } from './checks';
 import { userSummarySchema } from './issues';
 
 const issueRef = { number: z.number().int(), title: z.string() };
@@ -25,6 +26,11 @@ export const eventPayloads = {
   'pr.commented': z.object({ ...issueRef, commentId: z.uuid() }),
   'pr.merged': z.object({ ...issueRef, closedIssues: z.array(z.number().int()) }),
   'pr.closed': z.object(issueRef),
+  'check.completed': z.object({
+    ...issueRef,
+    name: z.string(),
+    conclusion: z.enum(CHECK_CONCLUSIONS),
+  }),
 };
 
 export const eventSchema = z
@@ -55,6 +61,11 @@ export const eventSchema = z
     z.object({ ...base, type: z.literal('pr.commented'), payload: eventPayloads['pr.commented'] }),
     z.object({ ...base, type: z.literal('pr.merged'), payload: eventPayloads['pr.merged'] }),
     z.object({ ...base, type: z.literal('pr.closed'), payload: eventPayloads['pr.closed'] }),
+    z.object({
+      ...base,
+      type: z.literal('check.completed'),
+      payload: eventPayloads['check.completed'],
+    }),
   ])
   .meta({ id: 'Event' });
 

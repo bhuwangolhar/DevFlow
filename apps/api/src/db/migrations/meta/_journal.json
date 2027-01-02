@@ -78,6 +78,20 @@
       "when": 1798390678352,
       "tag": "0010_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798433218754,
+      "tag": "0011_api_tokens_and_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798433219734,
+      "tag": "0012_check_runs_updated_at",
+      "breakpoints": true
     }
   ]
 }

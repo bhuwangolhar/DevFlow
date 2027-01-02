@@ -29,6 +29,9 @@ export function ProtectedLayout() {
         <Link to="/app/projects" className="font-semibold">
           DevFlow
         </Link>
+        <Link to="/app/tokens" className="text-sm underline">
+          API tokens
+        </Link>
         <span className="ml-auto flex items-center gap-2 text-sm">
           {user?.avatarUrl && <img src={user.avatarUrl} alt="" className="size-6 rounded-full" />}
           {user?.displayName}

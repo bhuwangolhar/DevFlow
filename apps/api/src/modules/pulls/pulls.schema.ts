@@ -12,7 +12,8 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { createdAt, id } from '../../common/db/columns';
+import { apiTokens } from '../api-tokens/api-tokens.schema';
+import { createdAt, id, updatedAt } from '../../common/db/columns';
 import { projects } from '../projects/projects.schema';
 import { users } from '../users/users.schema';
 
@@ -176,5 +177,47 @@ export const prComments = pgTable(
     index('idx_pr_comments_parent_id').on(table.parentId),
     check('ck_pr_comments_side', sql`${table.side} in ('left', 'right')`),
     check('ck_pr_comments_line', sql`${table.line} > 0`),
+  ],
+);
+
+export const checkRuns = pgTable(
+  'check_runs',
+  {
+    id: id(),
+    pullRequestId: uuid().notNull(),
+    headSha: text().notNull(),
+    name: text().notNull(),
+    status: text({ enum: ['queued', 'in_progress', 'completed'] }).notNull(),
+    conclusion: text({ enum: ['success', 'failure', 'neutral', 'cancelled'] }),
+    summary: text().notNull().default(''),
+    detailsUrl: text(),
+    createdByTokenId: uuid().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_check_runs', columns: [table.id] }),
+    foreignKey({
+      name: 'fk_check_runs_pull_request_id',
+      columns: [table.pullRequestId],
+      foreignColumns: [pullRequests.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'fk_check_runs_created_by_token_id',
+      columns: [table.createdByTokenId],
+      foreignColumns: [apiTokens.id],
+    }),
+    // Its index also covers the pull_request_id foreign key.
+    unique('uq_check_runs_pull_request_id_head_sha_name').on(
+      table.pullRequestId,
+      table.headSha,
+      table.name,
+    ),
+    index('idx_check_runs_created_by_token_id').on(table.createdByTokenId),
+    check('ck_check_runs_status', sql`${table.status} in ('queued', 'in_progress', 'completed')`),
+    check(
+      'ck_check_runs_conclusion',
+      sql`(${table.status} = 'completed') = (${table.conclusion} is not null) and (${table.conclusion} is null or ${table.conclusion} in ('success', 'failure', 'neutral', 'cancelled'))`,
+    ),
   ],
 );

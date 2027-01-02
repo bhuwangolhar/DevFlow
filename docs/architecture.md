@@ -74,3 +74,10 @@ transaction: change + event + pg_notify  --commit-->  LISTEN connection  -->  re
 ## Merge
 
 One transaction locks the pull request row, compares `expectedHeadSha`, marks it merged, closes the open issues named in its title or description (`fixes`, `closes`, `resolves`), then records the events. Maintainers merge; authors or maintainers may close without merging, which closes no issues.
+
+## API tokens and checks
+
+- A token is `dfp_` plus 32 random bytes. Only its SHA-256 and an 8-character prefix are stored.
+- Routes accept sessions only unless they opt in with a scope. Tokens reach issues, pull requests and checks. They cannot merge, manage projects or members, or create tokens.
+- A token acts as its user, so project roles still apply.
+- A check is identified by pull request, head SHA and name. Only checks for the current head are shown.
