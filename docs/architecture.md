@@ -70,3 +70,7 @@ transaction: change + event + pg_notify  --commit-->  LISTEN connection  -->  re
 - Only current contributors and above count. Authors cannot approve or block their own pull request.
 - A review and a new line comment carry the `head_sha` the person saw; if the diff has changed they get 409.
 - A line comment is anchored to (file, line, side). After a new push it is marked outdated and leaves the diff view.
+
+## Merge
+
+One transaction locks the pull request row, compares `expectedHeadSha`, marks it merged, closes the open issues named in its title or description (`fixes`, `closes`, `resolves`), then records the events. Maintainers merge; authors or maintainers may close without merging, which closes no issues.

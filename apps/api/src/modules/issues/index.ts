@@ -22,6 +22,8 @@ import {
 import { createIssuesService } from './issues.service';
 
 export { registerCommentPaths } from './comments.openapi';
+export { closeIssues, type ClosedIssue } from './close-issues';
+export { createIssuesService } from './issues.service';
 export { registerIssuePaths } from './issues.openapi';
 
 export interface IssuesModuleDependencies {

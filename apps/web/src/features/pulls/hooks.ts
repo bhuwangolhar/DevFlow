@@ -4,6 +4,8 @@ import { toast } from '@/components/ui/toast';
 import {
   addComment,
   addRevision,
+  closePull,
+  mergePull,
   createPull,
   fetchComments,
   fetchFiles,
@@ -81,3 +83,9 @@ export const useResolveThread = (projectId: string, number: string) =>
   usePullMutation(projectId, ({ id, resolved }: { id: string; resolved: boolean }) =>
     setResolved(projectId, number, id, resolved),
   );
+
+export const useMergePull = (projectId: string, number: string) =>
+  usePullMutation(projectId, (headSha: string) => mergePull(projectId, number, headSha));
+
+export const useClosePull = (projectId: string, number: string) =>
+  usePullMutation(projectId, () => closePull(projectId, number));

@@ -110,4 +110,23 @@ export function registerPullPaths(registry: OpenAPIRegistry): void {
       },
     });
   }
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${base}/{number}/merge`,
+    summary: 'Merge and close the issues it fixes (maintainer)',
+    request: {
+      params: pullParamsSchema,
+      body: jsonContent(z.object({ expectedHeadSha: z.string() })),
+    },
+    responses: { 200: one, default: error },
+  });
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${base}/{number}/close`,
+    summary: 'Close without merging (author or maintainer)',
+    request: { params: pullParamsSchema },
+    responses: { 200: one, default: error },
+  });
 }

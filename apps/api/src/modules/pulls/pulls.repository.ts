@@ -33,6 +33,29 @@ export function createPullsRepository(db: DbExecutor) {
       return rows[0];
     },
 
+    /** Times come from the database clock. */
+    async markMerged(pullId: string, userId: string): Promise<PullRow> {
+      const rows = await db
+        .update(pullRequests)
+        .set({ status: 'merged', mergedAt: sql`now()`, mergedBy: userId })
+        .where(eq(pullRequests.id, pullId))
+        .returning();
+      const row = rows[0];
+      if (!row) throw new Error('Update returned no row');
+      return row;
+    },
+
+    async markClosed(pullId: string): Promise<PullRow> {
+      const rows = await db
+        .update(pullRequests)
+        .set({ status: 'closed', closedAt: sql`now()` })
+        .where(eq(pullRequests.id, pullId))
+        .returning();
+      const row = rows[0];
+      if (!row) throw new Error('Update returned no row');
+      return row;
+    },
+
     async update(pullId: string, patch: Partial<NewPull>): Promise<PullRow> {
       const rows = await db
         .update(pullRequests)

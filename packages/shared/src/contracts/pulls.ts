@@ -56,6 +56,7 @@ export const pullSchema = z
       deletions: z.number().int(),
     }),
     mergedAt: z.iso.datetime().nullable(),
+    mergedBy: userSummarySchema.nullable(),
     closedAt: z.iso.datetime().nullable(),
     createdAt: z.iso.datetime(),
   })

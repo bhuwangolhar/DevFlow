@@ -92,6 +92,14 @@ export function createProjectsRepository(db: DbExecutor) {
       return row.number;
     },
 
+    async lastNumber(projectId: string): Promise<number | undefined> {
+      const rows = await db
+        .select({ lastNumber: projectCounters.lastNumber })
+        .from(projectCounters)
+        .where(eq(projectCounters.projectId, projectId));
+      return rows[0]?.lastNumber;
+    },
+
     async lockCounter(projectId: string): Promise<void> {
       await db
         .select()

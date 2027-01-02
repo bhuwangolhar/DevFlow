@@ -35,5 +35,9 @@ export function describeEvent(event: ActivityEvent): string {
       }[event.payload.state];
     case 'pr.commented':
       return 'commented on pull request';
+    case 'pr.merged':
+      return 'merged';
+    case 'pr.closed':
+      return 'closed pull request';
   }
 }

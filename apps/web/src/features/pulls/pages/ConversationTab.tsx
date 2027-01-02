@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useSession } from '@/features/auth/session';
 import { useMembers, useProject, useProjectId } from '@/features/projects/hooks';
 import { formatDateTime } from '@/lib/format';
+import { MergeBox } from '../components/MergeBox';
 import { ReviewPanel } from '../components/ReviewPanel';
 import { ThreadView } from '../components/ThreadView';
 import { useAddRevision, useMarkReady, usePullComments } from '../hooks';
@@ -105,6 +106,7 @@ export function ConversationTab() {
           </div>
         ))}
       <ReviewPanel pull={pull} />
+      <MergeBox pull={pull} />
       {threads.length > 0 && (
         <section aria-labelledby="threads-title" className="space-y-2">
           <h2 id="threads-title" className="text-lg font-semibold">
