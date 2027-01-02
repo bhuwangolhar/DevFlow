@@ -57,6 +57,7 @@ describe('API documentation', () => {
       '/api/v1/projects/{projectId}/webhooks',
       '/api/v1/projects/{projectId}/webhooks/{webhookId}',
       '/api/v1/projects/{projectId}/webhooks/{webhookId}/deliveries',
+      '/api/v1/projects/{projectId}/webhooks/{webhookId}/deliveries/{deliveryId}/redeliver',
     ]);
     expect(Object.keys(doc.components.schemas)).toEqual(
       expect.arrayContaining([

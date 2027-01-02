@@ -12,6 +12,7 @@ import { createTestUser } from '../../test/users';
 import { recordEvent } from '../events';
 import { createJobQueue } from '../jobs';
 import { createWebhookJobHandlers } from './index';
+import { MAX_DELIVERY_ATTEMPTS } from './retry-schedule';
 import { signPayload } from './signature';
 
 const database = createTestDatabase();
@@ -47,7 +48,11 @@ async function listen(status = 200, reply = 'thanks', headers: Record<string, st
   return { url: `http://127.0.0.1:${String(port)}/hook`, received };
 }
 
-async function setup(env: Env = buildTestEnv()) {
+/** The receivers here run on localhost, which needs the development flag. */
+const localEnv = (overrides: Partial<Env> = {}) =>
+  buildTestEnv({ ALLOW_PRIVATE_WEBHOOK_TARGETS: true, ...overrides });
+
+async function setup(env: Env = localEnv()) {
   const app = createApp({ env, logger: buildSilentLogger(), db: database.db });
   const owner = await createTestUser(database.db, 'owner');
   const project = (
@@ -76,7 +81,7 @@ async function setup(env: Env = buildTestEnv()) {
 }
 
 /** What the worker does, one job at a time, so a test controls when delivery happens. */
-async function runJobs(env: Env = buildTestEnv()) {
+async function runJobs(env: Env = localEnv()) {
   const queue = createJobQueue(database.db, 'test-worker');
   const [handler] = createWebhookJobHandlers(env, database.db);
   if (!handler) throw new Error('No handler');
@@ -95,6 +100,13 @@ async function runJobs(env: Env = buildTestEnv()) {
 const count = async (table: 'webhook_deliveries' | 'jobs') => {
   const { rows } = await database.pool.query<{ n: number }>(
     `select count(*)::int as n from ${table}`,
+  );
+  return rows[0]?.n;
+};
+
+const queuedJobs = async () => {
+  const { rows } = await database.pool.query<{ n: number }>(
+    "select count(*)::int as n from jobs where status = 'queued'",
   );
   return rows[0]?.n;
 };
@@ -154,7 +166,7 @@ describe('delivery', () => {
     await runJobs();
 
     expect(received).toHaveLength(1);
-    expect((await log(hook.id))[0]).toMatchObject({ status: 'failed', responseStatus: 302 });
+    expect((await log(hook.id))[0]).toMatchObject({ status: 'pending', responseStatus: 302 });
   });
 
   it('records a network failure and keeps only the start of a large reply', async () => {
@@ -168,7 +180,7 @@ describe('delivery', () => {
 
     expect((await log(big.id))[0]?.responseSnippet).toBe('x'.repeat(999));
     const [refused] = await log(down.id);
-    expect(refused).toMatchObject({ status: 'failed', responseStatus: null });
+    expect(refused).toMatchObject({ status: 'pending', responseStatus: null });
     expect(refused?.responseSnippet).toMatch(/^Request failed/);
   });
 
@@ -189,7 +201,7 @@ describe('delivery', () => {
     const { subscribe, openIssue, log } = await setup();
     const hook = await subscribe(url);
     await openIssue();
-    await runJobs(buildTestEnv({ ENCRYPTION_KEY: 'another-encryption-key-0123456789' }));
+    await runJobs(localEnv({ ENCRYPTION_KEY: 'another-encryption-key-0123456789' }));
 
     expect(received).toHaveLength(0);
     expect((await log(hook.id))[0]?.responseSnippet).toMatch(/cannot be read/);
@@ -282,11 +294,6 @@ describe('managing webhooks', () => {
     await send('post', '/webhooks', { url, eventTypes: ['issue.created'] }).expect(422);
   });
 
-  it('cannot be created on a public https deployment yet', async () => {
-    const { send } = await setup(buildTestEnv({ APP_ORIGIN: 'https://devflow.example.com' }));
-    await send('post', '/webhooks', { url, eventTypes: ['issue.created'] }).expect(422);
-  });
-
   it('deletes the log with the webhook', async () => {
     const { send, subscribe, openIssue } = await setup();
     const hook = await subscribe(url);
@@ -296,5 +303,138 @@ describe('managing webhooks', () => {
     expect(await count('webhook_deliveries')).toBe(0);
     // The job is still queued, finds nothing and finishes quietly.
     await expect(runJobs()).resolves.toBeUndefined();
+  });
+});
+
+/** Makes every waiting retry due, instead of waiting hours in a test. */
+const skipTheWait = () =>
+  database.pool.query("update jobs set run_at = now() where status = 'queued'");
+
+async function failingThenHealthy(failures: number) {
+  const statuses: number[] = [];
+  receiver = createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      const status = statuses.length < failures ? 500 : 200;
+      statuses.push(status);
+      res.writeHead(status).end();
+    });
+  });
+  await new Promise<void>((resolve) => receiver?.listen(0, '127.0.0.1', resolve));
+  const { port } = receiver.address() as AddressInfo;
+  return { url: `http://127.0.0.1:${String(port)}/hook`, statuses };
+}
+
+describe('retries', () => {
+  it('waits, tries again and succeeds', async () => {
+    const { url, statuses } = await failingThenHealthy(2);
+    const { subscribe, openIssue, log } = await setup();
+    const hook = await subscribe(url);
+    await openIssue();
+    await runJobs();
+
+    const [first] = await log(hook.id);
+    expect(first).toMatchObject({ status: 'pending', attempts: 1, responseStatus: 500 });
+    const wait = Date.parse(first?.nextAttemptAt ?? '') - Date.now();
+    expect(wait).toBeGreaterThan(5_000);
+    expect(wait).toBeLessThan(13_000);
+    // Not due yet, so nothing happens.
+    await runJobs();
+    expect(statuses).toEqual([500]);
+
+    for (let i = 0; i < 2; i += 1) {
+      await skipTheWait();
+      await runJobs();
+    }
+    expect(statuses).toEqual([500, 500, 200]);
+    expect((await log(hook.id))[0]).toMatchObject({
+      status: 'succeeded',
+      attempts: 3,
+      nextAttemptAt: null,
+    });
+  });
+
+  it('gives up after the last retry, and a redelivery starts a new round', async () => {
+    const { url, statuses } = await failingThenHealthy(MAX_DELIVERY_ATTEMPTS + 1);
+    const { send, subscribe, openIssue, log } = await setup();
+    const hook = await subscribe(url);
+    await openIssue();
+    for (let i = 0; i < MAX_DELIVERY_ATTEMPTS; i += 1) {
+      await skipTheWait();
+      await runJobs();
+    }
+    const [dead] = await log(hook.id);
+    expect(dead).toMatchObject({ status: 'dead', attempts: 8, nextAttemptAt: null });
+    expect(await queuedJobs()).toBe(0);
+
+    const redeliver = `/webhooks/${hook.id}/deliveries/${dead?.id ?? ''}/redeliver`;
+    await send('post', redeliver).expect(202);
+    // Waiting already: a second click must not send it twice.
+    await send('post', redeliver).expect(409);
+    await runJobs();
+    expect((await log(hook.id))[0]).toMatchObject({ status: 'pending', attempts: 9 });
+
+    await skipTheWait();
+    await runJobs();
+    expect((await log(hook.id))[0]).toMatchObject({ status: 'succeeded', attempts: 10 });
+    expect(statuses).toHaveLength(10);
+  });
+
+  it('records one result and one retry when two workers run the same job', async () => {
+    const { url } = await failingThenHealthy(99);
+    const { subscribe, openIssue, log } = await setup();
+    const hook = await subscribe(url);
+    await openIssue();
+    const job = await createJobQueue(database.db, 'a').claim();
+    const [handler] = createWebhookJobHandlers(localEnv(), database.db);
+    const context = { jobId: job?.id ?? '', attempt: 1, signal: new AbortController().signal };
+
+    await Promise.all([handler?.run(job?.payload, context), handler?.run(job?.payload, context)]);
+
+    expect((await log(hook.id))[0]).toMatchObject({ attempts: 1 });
+    expect(await queuedJobs()).toBe(1);
+  });
+
+  it('redelivers only for maintainers, own deliveries and enabled webhooks', async () => {
+    const { send, subscribe, openIssue, log } = await setup();
+    const hook = await subscribe('http://127.0.0.1:9/a');
+    const second = await subscribe('http://127.0.0.1:9/b');
+    await openIssue();
+    const [delivery] = await log(hook.id);
+    const path = (webhookId: string) =>
+      `/webhooks/${webhookId}/deliveries/${delivery?.id ?? ''}/redeliver`;
+    await database.pool.query("update webhook_deliveries set status = 'dead'");
+
+    const writer = await createTestUser(database.db, 'writer');
+    await send('post', '/members', { login: 'writer', role: 'contributor' }).expect(201);
+    await send('post', path(hook.id), undefined, writer.auth).expect(403);
+    await send('post', path(second.id)).expect(404);
+    await send('patch', `/webhooks/${hook.id}`, { isActive: false }).expect(200);
+    await send('post', path(hook.id)).expect(422);
+  });
+});
+
+describe('without the development flag', () => {
+  it('refuses private URLs when a webhook is saved', async () => {
+    const { send } = await setup(buildTestEnv());
+    for (const url of ['http://127.0.0.1/x', 'http://10.0.0.5/x', 'http://localhost:9000/x']) {
+      await send('post', '/webhooks', { url, eventTypes: ['issue.created'] }).expect(422);
+    }
+  });
+
+  it('refuses them again at send time, without retrying', async () => {
+    const { url, received } = await listen();
+    // Saved while allowed, then sent by a server that does not allow it.
+    const { subscribe, openIssue, log } = await setup();
+    const hook = await subscribe(url);
+    await openIssue();
+    await runJobs(buildTestEnv());
+
+    expect(received).toHaveLength(0);
+    expect((await log(hook.id))[0]).toMatchObject({
+      status: 'failed',
+      responseSnippet: 'Blocked: The address is not a public one',
+    });
+    expect(await queuedJobs()).toBe(0);
   });
 });

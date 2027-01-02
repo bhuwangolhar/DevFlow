@@ -21,6 +21,7 @@ describe('parseEnv', () => {
       DATABASE_DIRECT_URL: DATABASE_URL,
       DB_POOL_MAX: 5,
       RUN_MIGRATIONS_ON_BOOT: false,
+      ALLOW_PRIVATE_WEBHOOK_TARGETS: false,
       APP_ORIGIN: 'http://localhost:5173',
       ...SECRETS,
       DEMO_MODE: false,
@@ -82,6 +83,14 @@ describe('parseEnv', () => {
     expect(() => parse({ JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
     expect(() => parse({ GITHUB_CLIENT_ID: 'id' })).toThrow(/GITHUB_CLIENT_SECRET/);
     expect(parse({ GITHUB_CLIENT_ID: '' }).GITHUB_CLIENT_ID).toBeUndefined();
+  });
+
+  it('refuses private webhook targets on a public origin', () => {
+    const flag = { ALLOW_PRIVATE_WEBHOOK_TARGETS: 'true' };
+    expect(parse(flag).ALLOW_PRIVATE_WEBHOOK_TARGETS).toBe(true);
+    expect(() => parse({ ...flag, APP_ORIGIN: 'https://devflow.example.com' })).toThrow(
+      /ALLOW_PRIVATE_WEBHOOK_TARGETS/,
+    );
   });
 
   it('limits the pool size', () => {

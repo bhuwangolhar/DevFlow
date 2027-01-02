@@ -145,4 +145,8 @@ Maintainers add them under a project's Settings. Each request is a JSON `POST` w
 | `X-DevFlow-Timestamp`     | Unix seconds when sent                                    |
 | `X-DevFlow-Signature-256` | `sha256=` and the hex HMAC-SHA256 of `<timestamp>.<body>` |
 
-Delivery is at least once. [`scripts/webhook-receiver.mjs`](scripts/webhook-receiver.mjs) shows how to verify a request. Webhooks are switched off on the public https demo until address checks (SSRF protection) are in place.
+A 2xx answer within 5 seconds counts as delivered. Anything else is retried after about 10 s, 1 min, 5 min, 30 min, 2 h, 6 h and 12 h (each varied by up to 20%), then marked dead. Any finished delivery can be sent again from the log.
+
+Targets must be public addresses, over https in production. Private, loopback and link-local addresses are refused after DNS resolution, the connection goes to the checked address, and redirects are not followed. For local development set `ALLOW_PRIVATE_WEBHOOK_TARGETS=true`.
+
+Delivery is at least once. [`scripts/webhook-receiver.mjs`](scripts/webhook-receiver.mjs) shows how to verify a request.

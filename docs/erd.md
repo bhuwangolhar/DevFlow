@@ -245,6 +245,8 @@ erDiagram
     jsonb payload
     text status
     int attempts
+    int retries_from
+    timestamptz next_attempt_at
     int response_status
   }
 ```

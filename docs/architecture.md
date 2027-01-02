@@ -92,3 +92,5 @@ One transaction locks the pull request row, compares `expectedHeadSha`, marks it
 ## Outbound webhooks
 
 The transaction that records an event also writes one `webhook_deliveries` row and one job for each subscribed webhook (`queueDeliveries`, called by `recordEvent`). The worker sends the stored body, signed with the webhook's secret. A rolled-back change therefore sends nothing, and no request is made while a transaction is open.
+
+A failed send is recorded and its next job queued in one transaction, guarded by the attempt number so a repeated job cannot start a second retry chain. The sender resolves DNS through its own lookup function, so the addresses it checks are the ones it connects to.
