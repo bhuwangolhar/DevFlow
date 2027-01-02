@@ -4,6 +4,8 @@ import { createProjectGuard } from '../projects';
 import { createEventsController, listEventsRequest } from './events.controller';
 import { createEventsService } from './events.service';
 
+export { EVENTS_CHANNEL } from './events.repository';
+export { createEventsService } from './events.service';
 export { registerEventPaths } from './events.openapi';
 export { recordEvent, type EventInput } from './record-event';
 

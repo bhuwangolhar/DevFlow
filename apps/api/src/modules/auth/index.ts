@@ -8,6 +8,7 @@ import { createAuthService } from './auth.service';
 import type { GitHubClient } from './github-client';
 
 export { createRequireAuth, getUserId } from './auth.middleware';
+export { verifySession } from './tokens';
 export { registerAuthPaths } from './auth.openapi';
 export { createGitHubClient, type GitHubClient } from './github-client';
 

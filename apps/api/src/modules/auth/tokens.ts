@@ -28,8 +28,10 @@ export function signAccessToken(userId: string, secret: string): string {
   });
 }
 
-/** Returns the user id, or undefined for any invalid or expired token. */
-export function verifyAccessToken(token: string, secret: string): string | undefined {
+const claimsSchema = z.object({ sub: z.uuid(), exp: z.number() });
+
+/** Returns undefined for any invalid or expired token. */
+export function verifySession(token: string, secret: string) {
   try {
     const payload = jwt.verify(token, secret, {
       // Pinned so the token cannot choose its own algorithm.
@@ -37,8 +39,12 @@ export function verifyAccessToken(token: string, secret: string): string | undef
       issuer: ISSUER,
       audience: AUDIENCE,
     });
-    return z.object({ sub: z.uuid() }).parse(payload).sub;
+    const { sub, exp } = claimsSchema.parse(payload);
+    return { userId: sub, expiresAt: exp * 1000 };
   } catch {
     return undefined;
   }
 }
+
+export const verifyAccessToken = (token: string, secret: string): string | undefined =>
+  verifySession(token, secret)?.userId;
