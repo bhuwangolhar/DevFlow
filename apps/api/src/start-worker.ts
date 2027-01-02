@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import type { Env } from './config/env';
 import type { Database } from './db/client';
 import { createJobQueue, createWorker, type Worker } from './modules/jobs';
+import { createPullJobHandlers } from './modules/pulls';
 import { createWebhookJobHandlers } from './modules/webhooks';
 
 /** Shared by worker.ts and, on Render's free tier, the API process. */
@@ -12,7 +13,7 @@ export function startWorker(env: Env, db: Database, logger: Logger): Worker {
   const worker = createWorker({
     queue: createJobQueue(db, workerId),
     // Every job handler is listed here.
-    handlers: createWebhookJobHandlers(env, db),
+    handlers: [...createWebhookJobHandlers(env, db), ...createPullJobHandlers(env, db)],
     logger: logger.child({ workerId }),
     pollMs: env.JOB_POLL_MS,
   });

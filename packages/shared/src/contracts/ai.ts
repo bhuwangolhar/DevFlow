@@ -12,3 +12,27 @@ export const prSummarySchema = z
   .meta({ id: 'PrSummary' });
 
 export type PrSummary = z.infer<typeof prSummarySchema>;
+
+export const prSummaryViewSchema = z
+  .object({
+    /** For the current head: nothing asked for yet, being written, written, or gave up. */
+    status: z.enum(['none', 'pending', 'ready', 'failed']),
+    /** Why the last attempt failed. */
+    error: z.string().nullable(),
+    /** The newest text there is. It may describe an earlier head. */
+    summary: z
+      .object({
+        result: prSummarySchema,
+        headSha: z.string(),
+        isStale: z.boolean(),
+        provider: z.string(),
+        model: z.string(),
+        /** Files the model did not see in full. */
+        omittedFiles: z.number().int(),
+        generatedAt: z.iso.datetime(),
+      })
+      .nullable(),
+  })
+  .meta({ id: 'PrSummaryView' });
+
+export type PrSummaryView = z.infer<typeof prSummaryViewSchema>;

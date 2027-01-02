@@ -93,7 +93,7 @@ export function createAiService({ db, provider, dailyLimit }: AiServiceOptions) 
           return once();
         }
       });
-      return { data, runId };
+      return { data, runId, provider: provider.name, model: provider.model };
     },
 
     async embed(subject: RunSubject, texts: string[]) {

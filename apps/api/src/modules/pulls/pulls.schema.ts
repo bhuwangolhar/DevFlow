@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -14,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { apiTokens } from '../api-tokens/api-tokens.schema';
 import { createdAt, id, updatedAt } from '../../common/db/columns';
+import { aiRuns } from '../ai/ai.schema';
 import { projects } from '../projects/projects.schema';
 import { users } from '../users/users.schema';
 
@@ -246,5 +248,42 @@ export const branchProtectionRules = pgTable(
       table.branchPattern,
     ),
     check('ck_branch_protection_rules_approvals', sql`${table.requiredApprovals} between 0 and 6`),
+  ],
+);
+
+/** One summary per head of a pull request, so an unchanged diff is never summarised twice. */
+export const aiSummaries = pgTable(
+  'ai_summaries',
+  {
+    pullRequestId: uuid().notNull(),
+    headSha: text().notNull(),
+    status: text({ enum: ['pending', 'ready', 'failed'] })
+      .notNull()
+      .default('pending'),
+    /** Kept while a regeneration is pending or after one fails. */
+    result: jsonb(),
+    aiRunId: uuid(),
+    provider: text(),
+    model: text(),
+    omittedFiles: integer().notNull().default(0),
+    error: text(),
+    generatedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_ai_summaries', columns: [table.pullRequestId, table.headSha] }),
+    foreignKey({
+      name: 'fk_ai_summaries_pull_request_id',
+      columns: [table.pullRequestId],
+      foreignColumns: [pullRequests.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'fk_ai_summaries_ai_run_id',
+      columns: [table.aiRunId],
+      foreignColumns: [aiRuns.id],
+    }).onDelete('set null'),
+    index('idx_ai_summaries_ai_run_id').on(table.aiRunId),
+    check('ck_ai_summaries_status', sql`${table.status} in ('pending', 'ready', 'failed')`),
   ],
 );

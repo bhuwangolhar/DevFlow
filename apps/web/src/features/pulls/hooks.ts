@@ -14,7 +14,9 @@ import {
   fetchPull,
   fetchPulls,
   fetchReviews,
+  fetchSummary,
   markReady,
+  regenerateSummary,
   setResolved,
   submitReview,
 } from './api';
@@ -104,3 +106,14 @@ export const useMergeability = (projectId: string, number: string, enabled: bool
     queryFn: ({ signal }) => fetchMergeability(projectId, number, signal),
     enabled,
   });
+
+export const useSummary = (projectId: string, number: string) =>
+  useQuery({
+    queryKey: [...key(projectId), number, 'ai-summary'],
+    queryFn: ({ signal }) => fetchSummary(projectId, number, signal),
+    // The worker writes it in the background.
+    refetchInterval: (query) => (query.state.data?.status === 'pending' ? 2_000 : false),
+  });
+
+export const useRegenerateSummary = (projectId: string, number: string) =>
+  usePullMutation(projectId, () => regenerateSummary(projectId, number));

@@ -1,8 +1,14 @@
 import express, { Router } from 'express';
 import { createRateLimit } from '../../common/middleware/rate-limit';
 import type { Database } from '../../db/client';
+import type { Env } from '../../config/env';
+import { createAiModule } from '../ai';
 import type { Access } from '../api-tokens';
+import type { JobHandler } from '../jobs';
 import { createProjectGuard } from '../projects';
+import { createAiSummaryController } from './ai-summary.controller';
+import { createPrSummaryHandler } from './ai-summary.job';
+import { createAiSummaryService } from './ai-summary.service';
 import { createChecksController, reportCheckRequest } from './checks.controller';
 import { createChecksService } from './checks.service';
 import {
@@ -29,6 +35,10 @@ export { createProtectionService } from './protection.service';
 export { createPullsService } from './pulls.service';
 export { createReviewsService } from './reviews.service';
 export { registerPullPaths } from './pulls.openapi';
+
+export function createPullJobHandlers(env: Env, db: Database): JobHandler[] {
+  return [createPrSummaryHandler({ db, ai: createAiModule(env, db) })];
+}
 
 /** A diff is far bigger than other bodies. It is parsed only after the caller is authorised. */
 const DIFF_BODY_LIMIT = '2mb';
@@ -89,6 +99,18 @@ export function createPullsModule({ db, access }: { db: Database; access: Access
 
   const protection = createProtectionController(createProtectionService(db));
   router.get('/:number/mergeability', ...view, protection.mergeability);
+
+  const summaries = createAiSummaryController(createAiSummaryService(db));
+  router.get('/:number/ai-summary', ...view, summaries.get);
+  // A person's click only: each one spends part of the project's daily allowance.
+  router.post(
+    '/:number/ai-summary/regenerate',
+    access.sessionOnly,
+    createRateLimit(20),
+    requireRole('contributor'),
+    pullRequest,
+    summaries.regenerate,
+  );
 
   const checks = createChecksController(createChecksService(db));
   router.get('/:number/checks', ...view, checks.list);

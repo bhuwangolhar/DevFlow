@@ -127,6 +127,20 @@
       "when": 1798609692911,
       "tag": "0017_ai_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798610247208,
+      "tag": "0018_ai_summaries",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798610248181,
+      "tag": "0019_ai_summaries_updated_at",
+      "breakpoints": true
     }
   ]
 }

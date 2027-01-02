@@ -3,8 +3,10 @@ import type { Database } from '../../db/client';
 import { createAiService, type AiService } from './ai.service';
 import { createLlmProvider } from './create-provider';
 
-export { AiLimitError, type AiService } from './ai.service';
-export { EMBEDDING_DIMENSIONS, LlmOutputError } from './llm-provider';
+export { AiLimitError, createAiService, type AiService } from './ai.service';
+export { EMBEDDING_DIMENSIONS, LlmOutputError, type LlmProvider } from './llm-provider';
+export { createMockProvider } from './mock-provider';
+export { CUT_MARKER } from './token-budget';
 export {
   buildPrSummaryPrompt,
   PR_SUMMARY_OUTPUT_TOKENS,

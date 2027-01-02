@@ -41,6 +41,8 @@ describe('API documentation', () => {
       '/api/v1/projects/{projectId}/members/{userId}',
       '/api/v1/projects/{projectId}/pulls',
       '/api/v1/projects/{projectId}/pulls/{number}',
+      '/api/v1/projects/{projectId}/pulls/{number}/ai-summary',
+      '/api/v1/projects/{projectId}/pulls/{number}/ai-summary/regenerate',
       '/api/v1/projects/{projectId}/pulls/{number}/checks',
       '/api/v1/projects/{projectId}/pulls/{number}/close',
       '/api/v1/projects/{projectId}/pulls/{number}/comments',

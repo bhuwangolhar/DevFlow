@@ -159,4 +159,5 @@ The app works with no API key: `AI_PROVIDER=mock` gives fixed-form answers offli
 - Recognisable secrets are redacted before anything is sent. This is pattern matching, not a guarantee.
 - Lockfiles, generated and binary files are left out, and large diffs are cut to a token budget.
 - Each project has a daily limit, and every call is recorded in `ai_runs`.
+- Opening a pull request or pushing to it queues a summary. It is cached per head, and a failure never blocks the pull request.
 - Google's terms for unpaid use allow it to use submitted content, so do not send private code on a free key.

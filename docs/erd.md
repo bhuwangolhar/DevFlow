@@ -271,3 +271,20 @@ erDiagram
     text error
   }
 ```
+
+## AI summaries
+
+```mermaid
+erDiagram
+  pull_requests ||--o{ ai_summaries : "one per head"
+  ai_runs |o--o{ ai_summaries : produced
+  ai_summaries {
+    uuid pull_request_id PK
+    text head_sha PK
+    text status
+    jsonb result
+    uuid ai_run_id FK
+    int omitted_files
+    text error
+  }
+```
