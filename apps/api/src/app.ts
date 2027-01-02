@@ -14,9 +14,12 @@ import { createEventsModule } from './modules/events';
 import { createHealthModule, type ReadinessCheck } from './modules/health';
 import { createIssuesModule } from './modules/issues';
 import { createProjectsModule } from './modules/projects';
+import { createPullsModule } from './modules/pulls';
 import { buildOpenApiDocument } from './openapi';
 
 const JSON_BODY_LIMIT = '100kb';
+// These routes take a diff, so the pulls module parses them itself with a larger limit.
+const DIFF_UPLOAD = /^\/api\/v1\/projects\/[^/]+\/pulls(\/\d+\/revisions)?\/?$/i;
 
 export interface AppDependencies {
   env: Env;
@@ -41,7 +44,11 @@ export function createApp({
   app.use(createHttpLogger(logger));
   app.use(helmet());
   app.use(createCors(env.CORS_ORIGINS));
-  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  const json = express.json({ limit: JSON_BODY_LIMIT });
+  app.use((req, res, next) => {
+    if (req.method === 'POST' && DIFF_UPLOAD.test(req.path)) next();
+    else json(req, res, next);
+  });
   app.use(cookieParser(env.COOKIE_SECRET));
 
   app.get('/', (_req, res) => {
@@ -58,6 +65,7 @@ export function createApp({
   if (db) {
     const requireAuth = createRequireAuth(env.JWT_ACCESS_SECRET);
     app.use('/api/v1/auth', createAuthModule({ db, env, logger, github }));
+    app.use('/api/v1/projects/:projectId/pulls', createPullsModule({ db, requireAuth }));
     app.use('/api/v1/projects/:projectId/events', createEventsModule({ db, requireAuth }));
     app.use('/api/v1/projects/:projectId', createIssuesModule({ db, requireAuth }));
     app.use('/api/v1/projects', createProjectsModule({ db, requireAuth }));

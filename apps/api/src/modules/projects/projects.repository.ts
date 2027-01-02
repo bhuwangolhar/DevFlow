@@ -100,6 +100,14 @@ export function createProjectsRepository(db: DbExecutor) {
         .for('update');
     },
 
+    async defaultBranch(projectId: string): Promise<string | undefined> {
+      const rows = await db
+        .select({ branch: projects.defaultBranch })
+        .from(projects)
+        .where(eq(projects.id, projectId));
+      return rows[0]?.branch;
+    },
+
     async listStates(projectId: string) {
       return db
         .select()

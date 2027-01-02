@@ -16,6 +16,8 @@ export const eventPayloads = {
   'issue.updated': z.object({ ...issueRef, fields: z.array(z.string()) }),
   'issue.moved': z.object({ ...issueRef, from: z.string(), to: z.string() }),
   'issue.commented': z.object({ ...issueRef, commentId: z.uuid() }),
+  'pr.opened': z.object(issueRef),
+  'pr.updated': z.object({ ...issueRef, headSha: z.string() }),
 };
 
 export const eventSchema = z
@@ -36,6 +38,8 @@ export const eventSchema = z
       type: z.literal('issue.commented'),
       payload: eventPayloads['issue.commented'],
     }),
+    z.object({ ...base, type: z.literal('pr.opened'), payload: eventPayloads['pr.opened'] }),
+    z.object({ ...base, type: z.literal('pr.updated'), payload: eventPayloads['pr.updated'] }),
   ])
   .meta({ id: 'Event' });
 
