@@ -2,11 +2,56 @@
 
 [![CI](https://github.com/bhuwangolhar/devflow/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bhuwangolhar/devflow/actions/workflows/ci.yml)
 
-> GitHub-style developer workflow platform: issues and a kanban board, pull-request review with branch protection and status checks, a live activity timeline, signed webhooks, API tokens and AI-assisted summaries, on an event-driven core. In development.
+> A GitHub-style developer workflow platform: issues, a kanban board and pull request review, with a live activity timeline, built on an event-driven core in TypeScript and Postgres.
 
-**Live demo (not deployed yet):** <https://devflow.bhuvangolhar.space> · **Demo login:** _added at Step 23_
+**Live demo:** <https://devflow.bhuvangolhar.space> · **Demo login:** click **Continue as demo user** (no sign-up).
 
-> Hosted on free tiers: the first request after an idle period can take about a minute while the server wakes. Details in [docs/deploy.md](docs/deploy.md).
+> Hosted on free tiers: the first request after an idle period can take about a minute while the server wakes. See [docs/deploy.md](docs/deploy.md).
+
+## Screenshots
+
+![Kanban board](docs/screenshots/board.png)
+![Pull request with an inline comment](docs/screenshots/review.png)
+![Activity timeline](docs/screenshots/activity.png)
+
+## What this project demonstrates
+
+- A transactional outbox: every issue and pull request change writes its event in the same transaction, then `pg_notify` wakes live clients only if it commits.
+- A Postgres job queue using `FOR UPDATE SKIP LOCKED`, with retries, backoff, stale-lock recovery and graceful shutdown.
+- Real-time updates over Socket.IO with replay after reconnect, without Redis.
+- Race-safe workflows: shared issue and pull request numbering, fractional board ordering and a merge that refuses code the caller has not seen.
+- Hand-written GitHub OAuth with rotating refresh tokens and reuse detection.
+
+## Features
+
+- Projects with four roles; non-members get 404.
+- Issues with labels, assignees, priority, Markdown, comments, `@mentions`, `#123` links, full-text search and keyset pagination.
+- Kanban board with drag and drop, custom columns and state rules.
+- Pull requests from a pasted unified diff, a diff viewer, reviews, line comment threads, merge and close.
+- `fixes #n`, `closes #n` and `resolves #n` close issues when a pull request merges.
+
+Planned next: API tokens and a checks API, branch protection, signed webhooks, and AI summaries with duplicate detection. DevFlow does not host git repositories.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser: React] -->|REST /api| A[Express API]
+  B <-->|Socket.IO| A
+  A -->|one transaction: change, event, job| P[(PostgreSQL 18)]
+  P -->|NOTIFY on commit| A
+  W[Worker loop] -->|claim with SKIP LOCKED| P
+```
+
+The API is a modular monolith: `routes → controller → service → repository`, and modules import each other only through `index.ts`. Locally the worker is its own container; on the free host it runs inside the API process.
+
+## Tech stack
+
+TypeScript, Node.js 26, Express 5, Zod 4, Drizzle ORM with raw SQL, PostgreSQL 18, Socket.IO, React, Vite, TanStack Query, Tailwind CSS, Vitest, Docker, GitHub Actions. Hosting: Vercel, Render and Neon.
+
+## Key decisions
+
+Described in [docs/architecture.md](docs/architecture.md): events and ordering, the job queue, real-time delivery, board ranking, review rules. Database rules are in [docs/db-conventions.md](docs/db-conventions.md), and the schema in [docs/erd.md](docs/erd.md).
 
 ## Run locally
 
@@ -16,41 +61,46 @@ Prerequisites: Docker Desktop and Node.js 26 (see `.nvmrc`).
 git clone https://github.com/bhuwangolhar/devflow.git
 cd devflow
 cp .env.example .env
-docker compose up --build
+docker compose up --build -d --wait
+docker compose exec api node dist/seed.js
 ```
 
-Then open <http://localhost:8080> (web) and <http://localhost:3000/api/health> (API). On Windows PowerShell use `Copy-Item .env.example .env` instead of `cp`.
+Open <http://localhost:8080>. On Windows PowerShell use `Copy-Item .env.example .env` instead of `cp`.
 
-Everyday development uses less memory if only the database runs in Docker:
-
-```bash
-docker compose up -d postgres
-npm ci
-npm run dev -w apps/api
-```
-
-Stop the compose `api` container first if you run the API on your machine; both use port 3000.
-
-## Web app
-
-```bash
-npm run dev -w apps/api
-npm run dev -w apps/web
-```
-
-Open <http://localhost:5173>. The dev server proxies `/api` to port 3000. Set `API_PROXY_TARGET` if the API runs elsewhere.
-
-## API docs
-
-Swagger UI is at `/api/docs` and the OpenAPI document at `/api/openapi.json`.
-
-## Database
+For development with reload:
 
 ```bash
 docker compose up -d --wait postgres
+npm ci
 npm run db:migrate
 npm run db:seed
+npm run dev -w apps/api
+npm run dev -w apps/web   # in a second terminal, then open http://localhost:5173
+```
+
+GitHub sign-in locally needs a GitHub OAuth App with callback `http://localhost:5173/api/v1/auth/github/callback`, with its keys in `.env`. The demo login works without one.
+
+## Tests
+
+```bash
+docker compose up -d --wait postgres
 npm test
 ```
 
-To change the schema, edit a `*.schema.ts` file, run `npm run db:generate`, review the SQL, then migrate. See [database conventions](docs/db-conventions.md) and the [ER diagram](docs/erd.md). Roles are described in [architecture](docs/architecture.md).
+API tests run against a real PostgreSQL database. CI runs lint, type checks, tests, builds and Docker images on every pull request.
+
+## API docs
+
+Swagger UI is at `/api/docs`, and the OpenAPI document at `/api/openapi.json`.
+
+## Measured results
+
+Not measured yet. Only numbers from real runs will be listed here.
+
+## Known limitations
+
+- Pull requests are records with a pasted diff. Merging changes no code.
+- Merge is not yet gated by approvals or checks.
+- Comment edits and settings changes do not appear on the timeline or update live.
+- On the free host, background jobs pause while the service sleeps.
+- Rate limits are held in memory, so they reset on restart.

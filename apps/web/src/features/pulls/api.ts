@@ -69,3 +69,13 @@ export const setResolved = (projectId: string, number: string, id: string, resol
     method: 'POST',
     schema: pullCommentSchema,
   });
+
+export const mergePull = (projectId: string, number: string, expectedHeadSha: string) =>
+  api.request(`${base(projectId)}/${number}/merge`, {
+    method: 'POST',
+    body: { expectedHeadSha },
+    schema: pullSchema,
+  });
+
+export const closePull = (projectId: string, number: string) =>
+  api.request(`${base(projectId)}/${number}/close`, { method: 'POST', schema: pullSchema });

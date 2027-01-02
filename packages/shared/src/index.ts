@@ -4,6 +4,7 @@ export * from './error-codes';
 export * from './contracts/auth';
 export * from './contracts/comments';
 export * from './autolinks';
+export * from './closing-keywords';
 export * from './contracts/error';
 export * from './contracts/events';
 export * from './contracts/issues';

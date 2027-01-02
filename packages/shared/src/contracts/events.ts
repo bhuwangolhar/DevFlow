@@ -23,6 +23,8 @@ export const eventPayloads = {
     state: z.enum(['approved', 'changes_requested', 'commented']),
   }),
   'pr.commented': z.object({ ...issueRef, commentId: z.uuid() }),
+  'pr.merged': z.object({ ...issueRef, closedIssues: z.array(z.number().int()) }),
+  'pr.closed': z.object(issueRef),
 };
 
 export const eventSchema = z
@@ -51,6 +53,8 @@ export const eventSchema = z
       payload: eventPayloads['pr.review_submitted'],
     }),
     z.object({ ...base, type: z.literal('pr.commented'), payload: eventPayloads['pr.commented'] }),
+    z.object({ ...base, type: z.literal('pr.merged'), payload: eventPayloads['pr.merged'] }),
+    z.object({ ...base, type: z.literal('pr.closed'), payload: eventPayloads['pr.closed'] }),
   ])
   .meta({ id: 'Event' });
 

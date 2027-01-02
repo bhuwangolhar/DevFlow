@@ -7,8 +7,10 @@ import {
   createPullsController,
   createRevisionRequest,
   listPullsRequest,
+  mergeRequest,
   pullRequest,
 } from './pulls.controller';
+import { createMergeService } from './merge.service';
 import { createPullsService } from './pulls.service';
 import {
   createCommentRequest,
@@ -18,6 +20,8 @@ import {
 } from './reviews.controller';
 import { createReviewsService } from './reviews.service';
 
+export { createPullsService } from './pulls.service';
+export { createReviewsService } from './reviews.service';
 export { registerPullPaths } from './pulls.openapi';
 
 /** A diff is far bigger than other bodies. It is parsed only after the caller is authorised. */
@@ -31,7 +35,7 @@ export function createPullsModule({
   db: Database;
   requireAuth: RequestHandler;
 }): Router {
-  const controller = createPullsController(createPullsService(db));
+  const controller = createPullsController(createPullsService(db), createMergeService(db));
   const requireRole = createProjectGuard(db);
   const writeLimit = createRateLimit(100);
   const write = [writeLimit, requireRole('contributor')];
@@ -52,6 +56,16 @@ export function createPullsModule({
     controller.addRevision,
   );
   router.post('/:number/ready', ...write, pullRequest, controller.markReady);
+
+  router.post(
+    '/:number/merge',
+    writeLimit,
+    requireRole('maintainer'),
+    pullRequest,
+    mergeRequest,
+    controller.merge,
+  );
+  router.post('/:number/close', ...write, pullRequest, controller.close);
 
   const reviews = createReviewsController(createReviewsService(db));
   const read = [requireRole('viewer'), pullRequest];

@@ -3,6 +3,7 @@ import { createUnitOfWork } from '../../common/unit-of-work';
 import { createProjectsRepository, DEFAULT_WORKFLOW_STATES } from '../../modules/projects';
 import { createUsersRepository } from '../../modules/users';
 import type { Database } from '../client';
+import { seedSandboxContent } from './sandbox-content';
 
 const DEMO_MEMBERS: { login: string; displayName: string; role: ProjectRole }[] = [
   { login: 'demo-maintainer', displayName: 'Meera (demo maintainer)', role: 'maintainer' },
@@ -19,7 +20,7 @@ const LABELS = [
 /** Idempotent: safe to run any number of times. */
 export async function seedDatabase(db: Database): Promise<void> {
   const unitOfWork = createUnitOfWork(db);
-  await unitOfWork(async (tx) => {
+  const sandbox = await unitOfWork(async (tx) => {
     const usersRepository = createUsersRepository(tx);
     const projectsRepository = createProjectsRepository(tx);
 
@@ -47,5 +48,11 @@ export async function seedDatabase(db: Database): Promise<void> {
     for (const label of LABELS) {
       await projectsRepository.addLabelIfMissing({ projectId: project.id, ...label });
     }
+
+    const lastNumber = await projectsRepository.lastNumber(project.id);
+    return { projectId: project.id, isEmpty: lastNumber === 0 };
   });
+
+  // Only into an empty project, so reseeding never duplicates or overwrites visitors' work.
+  if (sandbox.isEmpty) await seedSandboxContent(db, sandbox.projectId);
 }

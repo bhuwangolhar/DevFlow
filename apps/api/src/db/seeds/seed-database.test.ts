@@ -33,3 +33,25 @@ describe('seedDatabase', () => {
     expect(rows).toEqual([{ last_number: 7 }]);
   });
 });
+
+describe('sandbox content', () => {
+  it('is seeded once, with a pull request a visitor can review', async () => {
+    await seedDatabase(database.db);
+    await seedDatabase(database.db);
+
+    const { rows } = await database.pool.query(`
+      select (select count(*)::int from issues) as issues,
+             (select count(*)::int from pull_requests) as pulls,
+             (select count(*)::int from pr_comments) as comments,
+             (select count(*)::int from events) > 0 as has_events`);
+    expect(rows).toEqual([{ issues: 4, pulls: 1, comments: 1, has_events: true }]);
+  });
+
+  it('can be removed by deleting the sandbox project, then seeded again', async () => {
+    await seedDatabase(database.db);
+    await database.pool.query("delete from projects where slug = 'sandbox'");
+    await seedDatabase(database.db);
+    const { rows } = await database.pool.query('select count(*)::int as n from issues');
+    expect(rows).toEqual([{ n: 4 }]);
+  });
+});

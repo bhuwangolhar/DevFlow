@@ -10,6 +10,8 @@ import {
   type PullFile,
   type PullListQuery,
   type ProjectRole,
+  type User,
+  type UserSummary,
 } from '@devflow/shared';
 import {
   ConflictError,
@@ -46,48 +48,61 @@ function read(diff: string): DiffFile[] {
 const shaOf = (diff: string) =>
   createHash('sha1').update(diff.replaceAll('\r\n', '\n').trimEnd()).digest('hex');
 
+const summary = ({ id, login, displayName, avatarUrl }: User): UserSummary => ({
+  id,
+  login,
+  displayName,
+  avatarUrl,
+});
+
+export async function mapPulls(executor: DbExecutor, rows: PullRow[]): Promise<Pull[]> {
+  const people = await createUsersService(executor).findByIds([
+    ...new Set(rows.flatMap((row) => [row.authorId, row.mergedBy ?? row.authorId])),
+  ]);
+  const stats = await createPullsRepository(executor).stats(rows.map((row) => row.id));
+
+  return rows.map((row) => {
+    const author = people.find((user) => user.id === row.authorId);
+    if (!author) throw new Error(`Pull request ${row.id} has no author`);
+    const merger = people.find((user) => user.id === row.mergedBy);
+    const total = stats.find((item) => item.pullRequestId === row.id);
+    return {
+      id: row.id,
+      number: row.number,
+      title: row.title,
+      body: row.body,
+      author: summary(author),
+      mergedBy: merger ? summary(merger) : null,
+      sourceBranch: row.sourceBranch,
+      targetBranch: row.targetBranch,
+      headSha: row.headSha,
+      status: row.status,
+      isDraft: row.isDraft,
+      stats: {
+        files: total?.files ?? 0,
+        additions: total?.additions ?? 0,
+        deletions: total?.deletions ?? 0,
+      },
+      mergedAt: row.mergedAt?.toISOString() ?? null,
+      closedAt: row.closedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    };
+  });
+}
+
+/** Maps one row, using the caller's executor so it sees its own uncommitted writes. */
+export const createPullMapper =
+  (executor: DbExecutor) =>
+  async (row: PullRow): Promise<Pull> => {
+    const [dto] = await mapPulls(executor, [row]);
+    if (!dto) throw new Error('Pull request mapping failed');
+    return dto;
+  };
+
 export function createPullsService(db: Database) {
   const unitOfWork = createUnitOfWork(db);
 
-  async function toDtos(executor: DbExecutor, rows: PullRow[]): Promise<Pull[]> {
-    const people = await createUsersService(executor).findByIds([
-      ...new Set(rows.map((row) => row.authorId)),
-    ]);
-    const stats = await createPullsRepository(executor).stats(rows.map((row) => row.id));
-
-    return rows.map((row) => {
-      const author = people.find((user) => user.id === row.authorId);
-      if (!author) throw new Error(`Pull request ${row.id} has no author`);
-      const { id, login, displayName, avatarUrl } = author;
-      const total = stats.find((item) => item.pullRequestId === row.id);
-      return {
-        id: row.id,
-        number: row.number,
-        title: row.title,
-        body: row.body,
-        author: { id, login, displayName, avatarUrl },
-        sourceBranch: row.sourceBranch,
-        targetBranch: row.targetBranch,
-        headSha: row.headSha,
-        status: row.status,
-        isDraft: row.isDraft,
-        stats: {
-          files: total?.files ?? 0,
-          additions: total?.additions ?? 0,
-          deletions: total?.deletions ?? 0,
-        },
-        mergedAt: row.mergedAt?.toISOString() ?? null,
-        closedAt: row.closedAt?.toISOString() ?? null,
-        createdAt: row.createdAt.toISOString(),
-      };
-    });
-  }
-
-  async function toDto(executor: DbExecutor, row: PullRow): Promise<Pull> {
-    const [dto] = await toDtos(executor, [row]);
-    if (!dto) throw new Error('Pull request mapping failed');
-    return dto;
-  }
+  const toDto = (executor: DbExecutor, row: PullRow) => createPullMapper(executor)(row);
 
   async function find(projectId: string, number: number): Promise<PullRow> {
     const row = await createPullsRepository(db).findByNumber(projectId, number);
@@ -201,7 +216,7 @@ export function createPullsService(db: Database) {
       const page = rows.slice(0, limit);
       const last = page.at(-1);
       return {
-        items: await toDtos(
+        items: await mapPulls(
           db,
           page.map((row) => row.pull),
         ),
