@@ -81,3 +81,10 @@ One transaction locks the pull request row, compares `expectedHeadSha`, marks it
 - Routes accept sessions only unless they opt in with a scope. Tokens reach issues, pull requests and checks. They cannot merge, manage projects or members, or create tokens.
 - A token acts as its user, so project roles still apply.
 - A check is identified by pull request, head SHA and name. Only checks for the current head are shown.
+
+## Branch protection and merge gating
+
+- All rules whose pattern matches the target branch apply together, so the strictest wins.
+- Merge locks the pull request row, then evaluates the rules inside that transaction. Pushes, reviews and check reports take the same lock, so none can change while the decision is made.
+- Isolation is READ COMMITTED: each statement after the lock sees what the previous holder committed.
+- A rule edit does not take that lock. A merge already evaluating uses the rules as they were when it read them.

@@ -1,4 +1,5 @@
 import {
+  mergeabilitySchema,
   checkListSchema,
   pullCommentListSchema,
   pullCommentSchema,
@@ -83,3 +84,6 @@ export const closePull = (projectId: string, number: string) =>
 
 export const fetchChecks = (projectId: string, number: string, signal: AbortSignal) =>
   api.request(`${base(projectId)}/${number}/checks`, { schema: checkListSchema, signal });
+
+export const fetchMergeability = (projectId: string, number: string, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/${number}/mergeability`, { schema: mergeabilitySchema, signal });

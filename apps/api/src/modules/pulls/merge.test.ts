@@ -80,7 +80,7 @@ describe('merging', () => {
     await merge(writer).expect(403);
     await merge(undefined, 'a'.repeat(40)).expect(409);
     await database.pool.query('update pull_requests set is_draft = true');
-    await merge().expect(422);
+    await merge().expect(409);
   });
 
   it('merges only once', async () => {

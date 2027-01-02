@@ -4,6 +4,7 @@ import { useProject, useProjectId } from '@/features/projects/hooks';
 import { ColumnsSection } from '../components/ColumnsSection';
 import { LabelsSection } from '../components/LabelsSection';
 import { MembersSection } from '../components/MembersSection';
+import { ProtectionSection } from '../components/ProtectionSection';
 
 export function SettingsPage() {
   usePageTitle('Settings');
@@ -16,6 +17,7 @@ export function SettingsPage() {
       <h1 className="text-2xl font-semibold">Settings</h1>
       <ColumnsSection projectId={projectId} canEdit={canMaintain} />
       <LabelsSection projectId={projectId} canEdit={canMaintain} />
+      <ProtectionSection projectId={projectId} canEdit={canMaintain} />
       <MembersSection projectId={projectId} canEdit={hasRole(role, 'owner')} />
     </div>
   );

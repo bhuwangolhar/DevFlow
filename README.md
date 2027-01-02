@@ -30,8 +30,9 @@
 - Pull requests from a pasted unified diff, a diff viewer, reviews, line comment threads, merge and close.
 - `fixes #n`, `closes #n` and `resolves #n` close issues when a pull request merges.
 - Scoped, hashed personal API tokens, and a checks API for external CI.
+- Branch protection: required approvals and checks, dismissal of stale approvals, and merge gating with reasons.
 
-Planned next: branch protection, signed webhooks, and AI summaries with duplicate detection. DevFlow does not host git repositories.
+Planned next: signed webhooks, and AI summaries with duplicate detection. DevFlow does not host git repositories.
 
 ## Report a check from CI
 
@@ -129,7 +130,6 @@ Not measured yet. Only numbers from real runs will be listed here.
 ## Known limitations
 
 - Pull requests are records with a pasted diff. Merging changes no code.
-- Merge is not yet gated by approvals or checks.
 - Comment edits and settings changes do not appear on the timeline or update live.
 - On the free host, background jobs pause while the service sleeps.
 - Rate limits are held in memory, so they reset on restart.

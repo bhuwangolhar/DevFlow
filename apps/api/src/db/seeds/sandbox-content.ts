@@ -1,7 +1,11 @@
 import type { CreateIssue, ProjectRole } from '@devflow/shared';
 import { createIssuesService } from '../../modules/issues';
 import { createProjectCatalog } from '../../modules/projects';
-import { createPullsService, createReviewsService } from '../../modules/pulls';
+import {
+  createProtectionService,
+  createPullsService,
+  createReviewsService,
+} from '../../modules/pulls';
 import { createUsersService } from '../../modules/users';
 import type { Database } from '../client';
 
@@ -69,6 +73,17 @@ export async function seedSandboxContent(db: Database, projectId: string): Promi
   const release = await add('Set up continuous integration', 'feature');
   if (inProgress) await issues.update(projectId, owner, bug.number, { stateId: inProgress.id });
   if (done) await issues.update(projectId, owner, release.number, { stateId: done.id });
+
+  // So a visitor sees a merge blocked, then unblocks it with an approval and a passing check.
+  await createProtectionService(db).replace(projectId, [
+    {
+      branchPattern: 'main',
+      requiredApprovals: 1,
+      requiredCheckNames: ['tests'],
+      dismissStaleReviews: true,
+      blockOnChangesRequested: true,
+    },
+  ]);
 
   const actor = (userId: string, role: ProjectRole) => ({ projectId, userId, role });
   const pull = await createPullsService(db).create(actor(contributor, 'contributor'), {
