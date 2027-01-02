@@ -1,4 +1,4 @@
-import { and, eq, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, inArray, lt, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import { jobs } from './jobs.schema';
 
@@ -92,8 +92,64 @@ export function createJobsRepository(db: DbExecutor) {
       return rows.length > 0;
     },
 
+    /**
+     * Gives a finished, unsuccessful job a fresh set of attempts. The count is not reset,
+     * because it is what tells one claim from another.
+     */
+    async retry(id: string, extraAttempts: number): Promise<JobRow | undefined> {
+      const rows = await db
+        .update(jobs)
+        .set({
+          status: 'queued',
+          runAt: sql`now()`,
+          finishedAt: null,
+          lastError: null,
+          maxAttempts: sql`${jobs.attempts} + ${extraAttempts}`,
+        })
+        .where(and(eq(jobs.id, id), inArray(jobs.status, ['failed', 'dead'])))
+        .returning();
+      return rows[0];
+    },
+
+    async countByStatus(): Promise<Partial<Record<JobRow['status'], number>>> {
+      const rows = await db
+        .select({ status: jobs.status, count: sql<number>`count(*)::int` })
+        .from(jobs)
+        .groupBy(jobs.status);
+      return Object.fromEntries(rows.map((row) => [row.status, row.count]));
+    },
+
+    /** Newest first. One row more than asked for tells whether there is another page. */
+    list({
+      status,
+      before,
+      limit,
+    }: {
+      status?: JobRow['status'] | undefined;
+      before?: { createdAt: string; id: string } | undefined;
+      limit: number;
+    }) {
+      return db
+        .select({
+          ...getTableColumns(jobs),
+          // Microseconds, which a JS Date would drop, for an exact cursor.
+          cursorAt: sql<string>`to_char(${jobs.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        })
+        .from(jobs)
+        .where(
+          and(
+            status ? eq(jobs.status, status) : undefined,
+            before
+              ? sql`(${jobs.createdAt}, ${jobs.id}) < (${before.createdAt}::timestamptz, ${before.id}::uuid)`
+              : undefined,
+          ),
+        )
+        .orderBy(desc(jobs.createdAt), desc(jobs.id))
+        .limit(limit + 1);
+    },
+
     /** Jobs whose worker died: back to the queue, or dead if that was the last attempt. */
-    async reclaimStale(timeoutMs: number): Promise<number> {
+    async reclaimStale(timeoutMs: number): Promise<JobRow[]> {
       const exhausted = sql`${jobs.attempts} >= ${jobs.maxAttempts}`;
       const rows = await db
         .update(jobs)
@@ -110,8 +166,8 @@ export function createJobsRepository(db: DbExecutor) {
             lt(jobs.lockedAt, sql`now() - ${timeoutMs} * interval '1 millisecond'`),
           ),
         )
-        .returning({ id: jobs.id });
-      return rows.length;
+        .returning();
+      return rows;
     },
   };
 }

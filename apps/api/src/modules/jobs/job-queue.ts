@@ -37,6 +37,9 @@ const describe = (error: unknown): string =>
     MAX_ERROR_LENGTH,
   );
 
+/** Runs inside the transaction that ends the job, so the two cannot disagree. */
+export type GiveUp = (tx: Transaction, job: JobRow) => Promise<void>;
+
 /** The worker's view of the queue. Delivery is at least once: handlers must be idempotent. */
 export function createJobQueue(db: Database, workerId: string) {
   const repository = createJobsRepository(db);
@@ -49,16 +52,31 @@ export function createJobQueue(db: Database, workerId: string) {
       repository.finish(leaseOf(job, workerId), 'succeeded', null),
 
     /** `error` must already be safe to store: no query parameters or secrets. */
-    fail(job: JobRow, error: unknown): Promise<boolean> {
+    fail(job: JobRow, error: unknown, onGiveUp?: GiveUp): Promise<boolean> {
       const lease = leaseOf(job, workerId);
       const message = describe(error);
-      if (error instanceof PermanentJobError) return repository.finish(lease, 'failed', message);
-      if (job.attempts >= job.maxAttempts) return repository.finish(lease, 'dead', message);
-      return repository.requeue(lease, backoffMs(job.attempts), message);
+      const permanent = error instanceof PermanentJobError;
+      if (!permanent && job.attempts < job.maxAttempts) {
+        return repository.requeue(lease, backoffMs(job.attempts), message);
+      }
+      return db.transaction(async (tx) => {
+        const status = permanent ? 'failed' : 'dead';
+        const ended = await createJobsRepository(tx).finish(lease, status, message);
+        if (ended) await onGiveUp?.(tx, job);
+        return ended;
+      });
     },
 
-    reclaimStale: (visibilityTimeoutMs: number): Promise<number> =>
-      repository.reclaimStale(visibilityTimeoutMs),
+    /** Returns how many jobs were taken back from workers that stopped. */
+    reclaimStale(visibilityTimeoutMs: number, onGiveUp?: GiveUp): Promise<number> {
+      return db.transaction(async (tx) => {
+        const rows = await createJobsRepository(tx).reclaimStale(visibilityTimeoutMs);
+        for (const job of rows) {
+          if (job.status === 'dead') await onGiveUp?.(tx, job);
+        }
+        return rows.length;
+      });
+    },
   };
 }
 

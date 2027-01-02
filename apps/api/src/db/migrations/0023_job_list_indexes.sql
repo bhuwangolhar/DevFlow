@@ -1,0 +1,2 @@
+CREATE INDEX "idx_jobs_created_at_id" ON "jobs" USING btree ("created_at","id");--> statement-breakpoint
+CREATE INDEX "idx_jobs_status_created_at_id" ON "jobs" USING btree ("status","created_at","id");

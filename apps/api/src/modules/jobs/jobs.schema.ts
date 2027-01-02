@@ -38,6 +38,9 @@ export const jobs = pgTable(
     index('idx_jobs_running_locked_at')
       .on(table.lockedAt)
       .where(sql`${table.status} = 'running'`),
+    // The admin list: newest first, with or without a status.
+    index('idx_jobs_created_at_id').on(table.createdAt, table.id),
+    index('idx_jobs_status_created_at_id').on(table.status, table.createdAt, table.id),
     check(
       'ck_jobs_status',
       sql`${table.status} in ('queued', 'running', 'succeeded', 'failed', 'dead')`,

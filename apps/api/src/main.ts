@@ -51,16 +51,22 @@ const server = app.listen(env.PORT, (error?: Error) => {
 
 const realtime = createRealtime({ server, db, env, logger });
 
+let workerStopped: Promise<void> | undefined;
 const shutdown = createShutdownHandler({
   server,
-  beforeClose: () => realtime.close(),
+  beforeClose: async () => {
+    // Stops claiming at once. Waiting for the server first would let the worker start
+    // new jobs that the deadline might then cut off.
+    workerStopped = worker?.stop();
+    await realtime.close();
+  },
   logger,
   // Longer than a job may run, and within Render's 30 s grace period.
   timeoutMs: 25_000,
   cleanups: [
     // Before the pool closes: jobs in progress still need it.
     async () => {
-      await worker?.stop();
+      await workerStopped;
     },
     async () => {
       await pool.end();

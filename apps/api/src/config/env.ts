@@ -65,6 +65,16 @@ export const envSchema = z
       (value) => (value === '' ? undefined : value),
       z.coerce.number().min(0).max(1).optional(),
     ),
+    // GitHub logins that may see the job queue of every project. Empty: nobody.
+    ADMIN_LOGINS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((login) => login.trim().toLowerCase())
+          .filter(Boolean),
+      ),
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     DEMO_MODE: booleanFlag,
@@ -80,6 +90,13 @@ export const envSchema = z
     path: ['GEMINI_API_KEY'],
     message: 'is required when AI_PROVIDER is gemini',
   })
+  // Anyone can sign in as a demo user, so on a public server none may be an operator.
+  .refine(
+    (env) =>
+      !env.APP_ORIGIN.startsWith('https:') ||
+      !env.ADMIN_LOGINS.some((login) => login.startsWith('demo-')),
+    { path: ['ADMIN_LOGINS'], message: 'must not list a demo account on a public deployment' },
+  )
   // A public deployment must never be able to reach its own network.
   .refine((env) => !(env.ALLOW_PRIVATE_WEBHOOK_TARGETS && env.APP_ORIGIN.startsWith('https:')), {
     path: ['ALLOW_PRIVATE_WEBHOOK_TARGETS'],

@@ -6,9 +6,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import process from 'node:process';
 
-const PORT = 9000;
+const PORT = Number(process.env.PORT ?? 9000);
 const MAX_AGE_SECONDS = 300;
 const secret = process.env.WEBHOOK_SECRET;
+// Delivery is at least once, and a captured request stays valid for a few minutes. Remembering
+// the ids already handled covers both. A real receiver would keep them in its database.
+const handled = new Set();
 let failuresLeft = Number(process.env.FAIL_TIMES ?? 0);
 if (!secret) {
   process.stderr.write('Set WEBHOOK_SECRET to the secret shown when you added the webhook\n');
@@ -37,11 +40,17 @@ createServer((req, res) => {
     process.stdout.write(`${genuine ? 'VERIFIED' : 'REJECTED'} ${event}\n${body}\n\n`);
     if (!genuine) {
       res.writeHead(401).end('bad signature');
+    } else if (handled.has(req.headers['x-devflow-delivery'])) {
+      process.stdout.write('DUPLICATE, ignored\n');
+      // Success, so that the sender stops.
+      res.writeHead(200).end('already handled');
     } else if (failuresLeft > 0) {
       failuresLeft -= 1;
       process.stdout.write('Answering 500 on purpose\n');
       res.writeHead(500).end('failing on purpose');
     } else {
+      // Only now: a delivery that failed must be processed when it comes again.
+      handled.add(req.headers['x-devflow-delivery']);
       res.writeHead(200).end('ok');
     }
   });

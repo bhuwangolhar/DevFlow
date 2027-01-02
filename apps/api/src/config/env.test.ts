@@ -26,6 +26,7 @@ describe('parseEnv', () => {
       GEMINI_MODEL: 'gemini-3.5-flash-lite',
       AI_DAILY_RUN_LIMIT: 50,
       AI_DAILY_EMBED_LIMIT: 500,
+      ADMIN_LOGINS: [],
       APP_ORIGIN: 'http://localhost:5173',
       ...SECRETS,
       DEMO_MODE: false,
@@ -101,6 +102,14 @@ describe('parseEnv', () => {
     expect(() => parse({ AI_PROVIDER: 'gemini' })).toThrow(/GEMINI_API_KEY/);
     expect(() => parse({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: '' })).toThrow(/GEMINI_API_KEY/);
     expect(parse({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'key' }).AI_PROVIDER).toBe('gemini');
+  });
+
+  it('refuses a demo account as operator on a public origin', () => {
+    const admin = { ADMIN_LOGINS: ' Demo-Maintainer, octocat ' };
+    expect(parse(admin).ADMIN_LOGINS).toEqual(['demo-maintainer', 'octocat']);
+    expect(() => parse({ ...admin, APP_ORIGIN: 'https://devflow.example.com' })).toThrow(
+      /ADMIN_LOGINS/,
+    );
   });
 
   it('limits the pool size', () => {

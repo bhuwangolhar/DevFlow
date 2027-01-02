@@ -94,3 +94,18 @@ One transaction locks the pull request row, compares `expectedHeadSha`, marks it
 The transaction that records an event also writes one `webhook_deliveries` row and one job for each subscribed webhook (`queueDeliveries`, called by `recordEvent`). The worker sends the stored body, signed with the webhook's secret. A rolled-back change therefore sends nothing, and no request is made while a transaction is open.
 
 A failed send is recorded and its next job queued in one transaction, guarded by the attempt number so a repeated job cannot start a second retry chain. The sender resolves DNS through its own lookup function, so the addresses it checks are the ones it connects to.
+
+## Failure handling
+
+| Failure                            | What happens                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| A handler throws                   | Retried with exponential backoff and jitter, then `dead`                                                     |
+| Retrying cannot help (bad payload) | `failed` at once                                                                                             |
+| The process dies mid-job           | The lease expires and the job is queued again; the last attempt ends as `dead`                               |
+| A job gives up                     | Its give-up hook marks the delivery or summary in the same transaction, so nothing stays "pending"           |
+| `SIGTERM`                          | The worker stops claiming at once and finishes the jobs in hand                                              |
+| A job runs twice                   | Handlers check state first: attempt number (webhooks), pending status (summaries), content hash (embeddings) |
+
+Operators listed in `ADMIN_LOGINS` can inspect and retry jobs at `/app/admin/jobs`.
+
+A worker that is killed without `SIGTERM` can repeat work already done outside the database, such as a sent webhook. Receivers should ignore a delivery id they have handled, as `scripts/webhook-receiver.mjs` does.

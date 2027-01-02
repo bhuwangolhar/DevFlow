@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Logger } from 'pino';
 import { toLogSafeError } from '../../common/errors/log-safe-error';
 import type { JobHandler } from './job-handler';
-import type { JobQueue } from './job-queue';
+import type { GiveUp, JobQueue } from './job-queue';
 import type { JobRow } from './jobs.repository';
 
 export interface WorkerOptions {
@@ -54,6 +54,20 @@ export function createWorker({
     }
   }
 
+  /**
+   * A failing hook is rolled back to a savepoint and logged. Letting it abort the outer
+   * transaction would leave the job running, to be reclaimed and fail the same way again.
+   */
+  const giveUp: GiveUp = async (tx, job) => {
+    const hook = byType.get(job.type)?.onGiveUp;
+    if (!hook) return;
+    try {
+      await tx.transaction((inner) => hook(inner, job.payload));
+    } catch (error) {
+      logger.error({ jobId: job.id, err: toLogSafeError(error) }, 'Give-up hook failed');
+    }
+  };
+
   async function process(job: JobRow): Promise<void> {
     const log = logger.child({ jobId: job.id, jobType: job.type, attempt: job.attempts });
     let failure: unknown;
@@ -67,7 +81,7 @@ export function createWorker({
     }
 
     const recorded =
-      failure === undefined ? await queue.succeed(job) : await queue.fail(job, failure);
+      failure === undefined ? await queue.succeed(job) : await queue.fail(job, failure, giveUp);
     if (failure === undefined) log.info('Job succeeded');
     else log.warn({ err: failure }, 'Job failed');
     if (!recorded) log.warn('Job lease was lost, outcome discarded');
@@ -91,7 +105,7 @@ export function createWorker({
   async function reclaimer(): Promise<void> {
     while (!stopping.signal.aborted) {
       try {
-        const count = await queue.reclaimStale(visibilityTimeoutMs);
+        const count = await queue.reclaimStale(visibilityTimeoutMs, giveUp);
         if (count > 0) logger.warn({ count }, 'Reclaimed stale jobs');
       } catch (error) {
         logger.error({ err: toLogSafeError(error) }, 'Stale job reclaim failed');

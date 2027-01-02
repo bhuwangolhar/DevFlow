@@ -36,6 +36,7 @@ Pull request, then CI, then squash merge to `main`. Render deploys after CI pass
 | AI_DAILY_RUN_LIMIT            | 50                                            |
 | AI_DAILY_EMBED_LIMIT          | 500                                           |
 | DUPLICATE_THRESHOLD           | leave unset                                   |
+| ADMIN_LOGINS                  | your GitHub login, to see the job queue       |
 | GITHUB_CLIENT_ID              | from the production OAuth App                 |
 | GITHUB_CLIENT_SECRET          | from the production OAuth App (secret)        |
 | DEMO_MODE                     | true                                          |
