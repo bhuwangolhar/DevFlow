@@ -20,6 +20,7 @@ erDiagram
   pull_requests ||--o{ pull_request_files : changes
   pull_requests ||--o{ pr_reviews : receives
   users ||--o{ api_tokens : creates
+  projects ||--o{ branch_protection_rules : has
   pull_requests ||--o{ check_runs : has
   api_tokens ||--o{ check_runs : reports
   pull_requests ||--o{ pr_comments : has
@@ -209,5 +210,14 @@ erDiagram
     uuid created_by_token_id FK
     timestamptz created_at
     timestamptz updated_at
+  }
+  branch_protection_rules {
+    uuid id PK
+    uuid project_id FK
+    text branch_pattern
+    int required_approvals
+    text_array required_check_names
+    boolean dismiss_stale_reviews
+    boolean block_on_changes_requested
   }
 ```

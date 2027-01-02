@@ -13,6 +13,8 @@ export * from './contracts/issues';
 export * from './contracts/labels';
 export * from './contracts/health';
 export * from './contracts/projects';
+export * from './contracts/protection';
+export * from './branch-pattern';
 export * from './contracts/pulls';
 export * from './diff';
 export * from './contracts/realtime';

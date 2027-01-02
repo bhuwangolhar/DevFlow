@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import { prComments, prReviews, pullRequestFiles } from './pulls.schema';
 
@@ -24,6 +24,20 @@ export function createReviewsRepository(db: DbExecutor) {
         .from(prReviews)
         .where(eq(prReviews.pullRequestId, pullId))
         .orderBy(asc(prReviews.submittedAt), asc(prReviews.id));
+    },
+
+    /** Approvals of any earlier head stop counting, for good. */
+    async dismissStaleApprovals(pullId: string, headSha: string): Promise<void> {
+      await db
+        .update(prReviews)
+        .set({ state: 'dismissed' })
+        .where(
+          and(
+            eq(prReviews.pullRequestId, pullId),
+            eq(prReviews.state, 'approved'),
+            ne(prReviews.headSha, headSha),
+          ),
+        );
     },
 
     async insertComment(input: typeof prComments.$inferInsert): Promise<CommentRow> {

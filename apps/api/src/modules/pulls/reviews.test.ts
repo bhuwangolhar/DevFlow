@@ -144,6 +144,10 @@ describe('aggregateReviews', () => {
       'h',
       new Set(['a']),
     );
-    expect(result).toEqual({ approvals: [], changesRequested: [] });
+    expect(result).toEqual({
+      approvals: [],
+      changesRequested: [],
+      dismissed: [{ reviewerId: 'a', isStale: false }],
+    });
   });
 });
