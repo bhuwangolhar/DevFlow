@@ -178,3 +178,7 @@ SELECT 'issue.embed', jsonb_build_object('issueId', id), 5 FROM issues;
 ## Security
 
 Every API route has an access rule that the tests enforce, along with checks for cross-project access, CSRF, SSRF, Markdown XSS and prompt injection. See [docs/security.md](docs/security.md).
+
+## Tests and performance
+
+`npm test` runs against a real PostgreSQL. CI also enforces coverage thresholds on merge gating, events and the job queue, and compares the OpenAPI document and webhook payloads with committed snapshots. Measured results: [docs/performance.md](docs/performance.md).

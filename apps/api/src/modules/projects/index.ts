@@ -31,3 +31,4 @@ export function createProjectsModule({ db, requireAuth }: ProjectsModuleDependen
     requireRole: createRequireProjectRole(service, getUserId),
   });
 }
+export { createProjectsService } from './projects.service';

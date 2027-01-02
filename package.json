@@ -23,10 +23,12 @@
     "format:check": "prettier --check .",
     "verify": "npm run lint && npm run typecheck && npm run format:check",
     "prepare": "husky || true",
+    "test:coverage": "npm run test:coverage -w @devflow/api && npm run test -w @devflow/web",
     "db:generate": "npm run db:generate -w @devflow/api",
     "db:migrate": "npm run db:migrate -w @devflow/api",
     "ai:eval": "npm run ai:eval -w @devflow/api",
     "ai:check": "npm run ai:check -w @devflow/api",
+    "perf": "npm run perf:seed -w @devflow/api && npm run perf:api -w @devflow/api && npm run perf:jobs -w @devflow/api && npm run perf:sockets -w @devflow/api",
     "db:seed": "npm run db:seed -w @devflow/api"
   },
   "devDependencies": {
