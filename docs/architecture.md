@@ -29,3 +29,18 @@
 - Events so far: `issue.created`, `issue.updated`, `issue.moved`, `issue.commented`. Comment edits and settings changes are not recorded.
 - It takes a per-project advisory lock until commit, so event ids become visible in order. It must be the last write in a transaction.
 - The table is append-only: a trigger rejects updates, and no code deletes rows except by deleting a project.
+
+## Job queue
+
+```
+queued --claim--> running --success--> succeeded
+                     |--permanent error--> failed
+                     |--error, attempts left--> queued (after backoff)
+                     |--error, no attempts left--> dead
+                     |--worker vanished--> queued or dead (stale reclaim)
+```
+
+- Jobs are enqueued inside the business transaction, so a rollback leaves none behind.
+- Workers claim with `FOR UPDATE SKIP LOCKED`, one job per claim.
+- Delivery is at least once: a worker can finish the work and crash before recording it. Handlers must be idempotent.
+- Finishing a job requires the worker id and attempt number of the claim, so a worker that lost its lease cannot overwrite a newer attempt.
