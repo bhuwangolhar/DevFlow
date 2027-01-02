@@ -2,6 +2,15 @@ import { Router, type RequestHandler } from 'express';
 import { createRateLimit } from '../../common/middleware/rate-limit';
 import type { Database } from '../../db/client';
 import { createProjectGuard } from '../projects';
+import {
+  commentIssueRequest,
+  commentRequest,
+  createCommentRequest,
+  createCommentsController,
+  listCommentsRequest,
+  updateCommentRequest,
+} from './comments.controller';
+import { createCommentsService } from './comments.service';
 import { createIssuesController } from './issues.controller';
 import {
   createIssueRequest,
@@ -12,6 +21,7 @@ import {
 } from './issues.schemas';
 import { createIssuesService } from './issues.service';
 
+export { registerCommentPaths } from './comments.openapi';
 export { registerIssuePaths } from './issues.openapi';
 
 export interface IssuesModuleDependencies {
@@ -36,5 +46,13 @@ export function createIssuesModule({ db, requireAuth }: IssuesModuleDependencies
   router.get(one, requireRole('viewer'), issueRequest, controller.get);
   router.patch(one, ...write, issueRequest, updateIssueRequest, controller.update);
   router.post(`${one}/move`, ...write, issueRequest, moveIssueRequest, controller.move);
+
+  const comments = createCommentsController(createCommentsService(db));
+  const list = `${one}/comments`;
+  const item = `${list}/:commentId`;
+  router.get(list, requireRole('viewer'), commentIssueRequest, listCommentsRequest, comments.list);
+  router.post(list, ...write, commentIssueRequest, createCommentRequest, comments.create);
+  router.patch(item, ...write, commentRequest, updateCommentRequest, comments.update);
+  router.delete(item, ...write, commentRequest, comments.remove);
   return router;
 }

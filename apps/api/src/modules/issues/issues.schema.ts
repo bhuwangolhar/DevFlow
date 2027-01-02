@@ -101,3 +101,31 @@ export const issueLabels = pgTable(
     index('idx_issue_labels_label_id').on(table.labelId),
   ],
 );
+
+export const issueComments = pgTable(
+  'issue_comments',
+  {
+    id: id(),
+    issueId: uuid().notNull(),
+    authorId: uuid().notNull(),
+    body: text().notNull(),
+    createdAt: createdAt(),
+    editedAt: timestamp({ withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_issue_comments', columns: [table.id] }),
+    foreignKey({
+      name: 'fk_issue_comments_issue_id',
+      columns: [table.issueId],
+      foreignColumns: [issues.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'fk_issue_comments_author_id',
+      columns: [table.authorId],
+      foreignColumns: [users.id],
+    }),
+    index('idx_issue_comments_issue_id_created_at_id').on(table.issueId, table.createdAt, table.id),
+    index('idx_issue_comments_author_id').on(table.authorId),
+    check('ck_issue_comments_body_not_blank', sql`length(trim(${table.body})) > 0`),
+  ],
+);

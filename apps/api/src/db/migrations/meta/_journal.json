@@ -36,6 +36,13 @@
       "when": 1798261457205,
       "tag": "0004_issues_updated_at",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798294264989,
+      "tag": "0005_issue_comments",
+      "breakpoints": true
     }
   ]
 }

@@ -13,13 +13,19 @@ import {
   useStates,
 } from '@/features/projects/hooks';
 import { formatDateTime } from '@/lib/format';
+import { Comments } from '../components/Comments';
 import { EditIssueForm } from '../components/EditIssueForm';
 import { LabelChip } from '../components/LabelChip';
 import { useIssue, useUpdateIssue } from '../hooks';
 
 export function IssueDetailPage() {
-  const projectId = useProjectId();
   const { number = '' } = useParams();
+  // Following #123 keeps this route mounted: the key resets the edit forms per issue.
+  return <IssueDetail key={number} number={number} />;
+}
+
+function IssueDetail({ number }: { number: string }) {
+  const projectId = useProjectId();
   const { data: issue, error, isPending, refetch } = useIssue(projectId, number);
   const project = useProject(projectId);
   const states = useStates(projectId);
@@ -36,6 +42,10 @@ export function IssueDetailPage() {
   const locked = !canWrite || update.isPending;
   // Show the choice at once; if the save fails, the control falls back to the server value.
   const pending = update.isPending ? update.variables : undefined;
+  const autolinks = {
+    projectId,
+    members: new Set(members.data?.items.map((member) => member.login.toLowerCase())),
+  };
   const selected = new Set(pending?.labelIds ?? issue.labels.map((label) => label.id));
 
   return (
@@ -58,7 +68,7 @@ export function IssueDetailPage() {
           <>
             <div className="rounded-lg border p-4">
               {issue.body ? (
-                <Markdown>{issue.body}</Markdown>
+                <Markdown autolinks={autolinks}>{issue.body}</Markdown>
               ) : (
                 <p className="text-muted-foreground">No description.</p>
               )}
@@ -70,6 +80,12 @@ export function IssueDetailPage() {
             )}
           </>
         )}
+        <Comments
+          projectId={projectId}
+          number={number}
+          role={project.data?.role ?? 'viewer'}
+          autolinks={autolinks}
+        />
       </div>
 
       <aside className="space-y-3">

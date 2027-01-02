@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useStates } from '@/features/projects/hooks';
 import { useSettingsMutation } from '../hooks';
-import { ConfirmDelete } from './ConfirmDelete';
+import { ConfirmDelete } from '@/components/ConfirmDelete';
 
 export function ColumnsSection({ projectId, canEdit }: { projectId: string; canEdit: boolean }) {
   const states = useStates(projectId);

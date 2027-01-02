@@ -11,6 +11,8 @@ erDiagram
   projects ||--|| project_counters : numbers
   projects ||--o{ workflow_states : has
   projects ||--o{ labels : has
+  issues ||--o{ issue_comments : has
+  users ||--o{ issue_comments : writes
 
   users {
     uuid id PK
@@ -87,5 +89,13 @@ erDiagram
   issue_labels {
     uuid issue_id PK, FK
     uuid label_id PK, FK
+  }
+  issue_comments {
+    uuid id PK
+    uuid issue_id FK
+    uuid author_id FK
+    text body
+    timestamptz created_at
+    timestamptz edited_at
   }
 ```
