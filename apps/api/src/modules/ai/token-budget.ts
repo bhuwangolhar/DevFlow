@@ -24,7 +24,7 @@ const GENERATED = [
 const MAX_FILE_TOKENS = 2_000;
 /** Less than this is too little to be worth showing. */
 const MIN_FILE_TOKENS = 50;
-const CUT_MARKER = '\n[cut: the rest of this file is not shown]';
+export const CUT_MARKER = '\n[cut: the rest of this file is not shown]';
 
 /** Lower comes first: source, then tests, then configuration, then documents. */
 function priority(path: string): number {

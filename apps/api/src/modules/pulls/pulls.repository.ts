@@ -19,6 +19,11 @@ export function createPullsRepository(db: DbExecutor) {
       return row;
     },
 
+    async findById(id: string): Promise<PullRow | undefined> {
+      const rows = await db.select().from(pullRequests).where(eq(pullRequests.id, id));
+      return rows[0];
+    },
+
     async findByNumber(projectId: string, number: number): Promise<PullRow | undefined> {
       const rows = await db.select().from(pullRequests).where(byNumber(projectId, number));
       return rows[0];

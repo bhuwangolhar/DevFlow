@@ -1,5 +1,6 @@
 import {
   mergeabilitySchema,
+  prSummaryViewSchema,
   checkListSchema,
   pullCommentListSchema,
   pullCommentSchema,
@@ -87,3 +88,12 @@ export const fetchChecks = (projectId: string, number: string, signal: AbortSign
 
 export const fetchMergeability = (projectId: string, number: string, signal: AbortSignal) =>
   api.request(`${base(projectId)}/${number}/mergeability`, { schema: mergeabilitySchema, signal });
+
+export const fetchSummary = (projectId: string, number: string, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/${number}/ai-summary`, { schema: prSummaryViewSchema, signal });
+
+export const regenerateSummary = (projectId: string, number: string) =>
+  api.request(`${base(projectId)}/${number}/ai-summary/regenerate`, {
+    method: 'POST',
+    schema: prSummaryViewSchema,
+  });

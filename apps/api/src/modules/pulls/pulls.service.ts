@@ -25,6 +25,7 @@ import type { Database } from '../../db/client';
 import { recordEvent } from '../events';
 import { createProjectCatalog } from '../projects';
 import { createUsersService } from '../users';
+import { queuePrSummary } from './ai-summary.queue';
 import { combineRules } from './mergeability';
 import { createProtectionRepository } from './protection.repository';
 import { createPullsRepository, type PullRow } from './pulls.repository';
@@ -157,6 +158,7 @@ export function createPullsService(db: Database) {
           headSha: headSha ?? shaOf(diff),
         });
         await repository.replaceFiles(row.id, files);
+        await queuePrSummary(tx, row.id, row.headSha);
         const dto = await toDto(tx, row);
         await recordEvent(tx, {
           type: 'pr.opened',
@@ -186,6 +188,7 @@ export function createPullsService(db: Database) {
         if (combineRules(rules, row.targetBranch).dismissStaleReviews) {
           await createReviewsRepository(tx).dismissStaleApprovals(row.id, headSha);
         }
+        await queuePrSummary(tx, row.id, headSha);
         const dto = await toDto(tx, row);
         await recordEvent(tx, updatedEvent(row, actor.userId));
         return dto;

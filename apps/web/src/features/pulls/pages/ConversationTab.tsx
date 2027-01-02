@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useSession } from '@/features/auth/session';
 import { useMembers, useProject, useProjectId } from '@/features/projects/hooks';
 import { formatDateTime } from '@/lib/format';
+import { AiSummaryCard } from '../components/AiSummaryCard';
 import { ChecksPanel } from '../components/ChecksPanel';
 import { MergeBox } from '../components/MergeBox';
 import { ReviewPanel } from '../components/ReviewPanel';
@@ -106,6 +107,7 @@ export function ConversationTab() {
             )}
           </div>
         ))}
+      <AiSummaryCard pull={pull} />
       <ReviewPanel pull={pull} />
       <ChecksPanel pull={pull} />
       <MergeBox pull={pull} />

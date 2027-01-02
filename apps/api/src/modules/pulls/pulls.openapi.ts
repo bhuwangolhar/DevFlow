@@ -18,6 +18,7 @@ import {
   pullListQuerySchema,
   pullListSchema,
   pullSchema,
+  prSummaryViewSchema,
 } from '@devflow/shared';
 import { z } from 'zod';
 import { jsonContent } from '../../common/openapi/json-content';
@@ -159,4 +160,24 @@ export function registerPullPaths(registry: OpenAPIRegistry): void {
       },
     });
   }
+  const view = {
+    description: 'The summary and where it stands',
+    ...jsonContent(prSummaryViewSchema),
+  };
+  registry.registerPath({
+    ...common,
+    method: 'get',
+    path: `${base}/{number}/ai-summary`,
+    summary: 'AI summary (viewer)',
+    request: { params: pullParamsSchema },
+    responses: { 200: view, default: error },
+  });
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${base}/{number}/ai-summary/regenerate`,
+    summary: 'Write the AI summary again (contributor, session only)',
+    request: { params: pullParamsSchema },
+    responses: { 202: view, default: error },
+  });
 }
