@@ -1,7 +1,9 @@
 import { hasRole, type Comment, type CommentListQuery, type ProjectRole } from '@devflow/shared';
 import { ForbiddenError, NotFoundError } from '../../common/errors/app-error';
 import { decodeCursor, encodeCursor } from '../../common/pagination';
+import { createUnitOfWork } from '../../common/unit-of-work';
 import type { Database } from '../../db/client';
+import { recordEvent } from '../events';
 import { createUsersService } from '../users';
 import { createCommentsRepository, type CommentRow } from './comments.repository';
 import { createIssuesRepository } from './issues.repository';
@@ -17,12 +19,16 @@ const missing = () => new NotFoundError('Comment not found');
 export function createCommentsService(db: Database) {
   const repository = createCommentsRepository(db);
   const usersService = createUsersService(db);
+  const unitOfWork = createUnitOfWork(db);
 
-  async function issueId(projectId: string, number: number): Promise<string> {
+  async function findIssue(projectId: string, number: number) {
     const issue = await createIssuesRepository(db).findByNumber(projectId, number);
     if (!issue) throw new NotFoundError('Issue not found');
-    return issue.id;
+    return issue;
   }
+
+  const issueId = async (projectId: string, number: number) =>
+    (await findIssue(projectId, number)).id;
 
   async function toDtos(rows: CommentRow[]): Promise<Comment[]> {
     const people = await usersService.findByIds([...new Set(rows.map((row) => row.authorId))]);
@@ -66,8 +72,23 @@ export function createCommentsService(db: Database) {
     },
 
     async create(actor: Actor, number: number, body: string): Promise<Comment> {
-      const id = await issueId(actor.projectId, number);
-      return toDto(await repository.insert({ issueId: id, authorId: actor.userId, body }));
+      const issue = await findIssue(actor.projectId, number);
+      const row = await unitOfWork(async (tx) => {
+        const comment = await createCommentsRepository(tx).insert({
+          issueId: issue.id,
+          authorId: actor.userId,
+          body,
+        });
+        await recordEvent(tx, {
+          type: 'issue.commented',
+          projectId: actor.projectId,
+          actorId: actor.userId,
+          entityId: issue.id,
+          payload: { number, title: issue.title, commentId: comment.id },
+        });
+        return comment;
+      });
+      return toDto(row);
     },
 
     /** Only the author may change the words: nobody can put text in someone else's mouth. */

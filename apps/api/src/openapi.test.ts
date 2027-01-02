@@ -26,6 +26,7 @@ describe('API documentation', () => {
       '/api/v1/projects',
       '/api/v1/projects/{projectId}',
       '/api/v1/projects/{projectId}/board',
+      '/api/v1/projects/{projectId}/events',
       '/api/v1/projects/{projectId}/issues',
       '/api/v1/projects/{projectId}/issues/{number}',
       '/api/v1/projects/{projectId}/issues/{number}/comments',

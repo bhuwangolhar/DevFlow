@@ -14,6 +14,7 @@ import { NotFoundError, UnprocessableError } from '../../common/errors/app-error
 import { decodeCursor, encodeCursor } from '../../common/pagination';
 import { createUnitOfWork, type DbExecutor } from '../../common/unit-of-work';
 import type { Database } from '../../db/client';
+import { recordEvent } from '../events';
 import { createProjectCatalog } from '../projects';
 import { createUsersService } from '../users';
 import { insertionIndex, planPlacement } from './board';
@@ -103,7 +104,7 @@ export function createIssuesService(db: Database) {
     current: IssueRow,
     stateId: string,
     anchors: { afterId: string | null; beforeId: string | null },
-  ): Promise<IssuePatch> {
+  ): Promise<{ patch: IssuePatch; from: string; to: string }> {
     const states = await createProjectCatalog(executor).listStates(current.projectId);
     const from = states.find((state) => state.id === current.stateId);
     const to = states.find((state) => state.id === stateId);
@@ -133,12 +134,38 @@ export function createIssuesService(db: Database) {
 
     const wasDone = from.category === 'done';
     const isDone = to.category === 'done';
-    return {
+    const patch: IssuePatch = {
       stateId,
       boardRank: rank,
       closed: isDone === wasDone ? undefined : isDone ? 'now' : 'open',
     };
+    return { patch, from: from.name, to: to.name };
   }
+
+  /** The names of the fields whose value really changes. State changes are reported as moves. */
+  async function changedFields(
+    executor: DbExecutor,
+    current: IssueRow,
+    { title, body, priority, assigneeId, labelIds }: UpdateIssue,
+  ): Promise<string[]> {
+    const next = { title, body, priority, assigneeId };
+    const fields: string[] = (['title', 'body', 'priority', 'assigneeId'] as const).filter(
+      (name) => next[name] !== undefined && next[name] !== current[name],
+    );
+    if (labelIds) {
+      const links = await createIssuesRepository(executor).listLabelLinks([current.id]);
+      const before = links.map((link) => link.labelId).sort();
+      if (before.join() !== [...labelIds].sort().join()) fields.push('labelIds');
+    }
+    return fields;
+  }
+
+  const eventBase = (row: IssueRow, actorId: string) => ({
+    projectId: row.projectId,
+    actorId,
+    entityId: row.id,
+  });
+  const issueRef = ({ number, title }: IssueRow) => ({ number, title });
 
   return {
     async board(projectId: string): Promise<Board> {
@@ -163,15 +190,22 @@ export function createIssuesService(db: Database) {
       };
     },
 
-    move(projectId: string, number: number, input: MoveIssue): Promise<Issue> {
+    move(projectId: string, actorId: string, number: number, input: MoveIssue): Promise<Issue> {
       return unitOfWork(async (tx) => {
         const repository = createIssuesRepository(tx);
         await createProjectCatalog(tx).lockSequence(projectId);
         const current = await repository.lockByNumber(projectId, number);
         if (!current) throw notFound();
         const { stateId, ...anchors } = input;
-        const row = await repository.update(current.id, await place(tx, current, stateId, anchors));
-        return toDto(tx, row);
+        const { patch, from, to } = await place(tx, current, stateId, anchors);
+        const row = await repository.update(current.id, patch);
+        const dto = await toDto(tx, row);
+        await recordEvent(tx, {
+          type: 'issue.moved',
+          ...eventBase(row, actorId),
+          payload: { ...issueRef(row), from, to },
+        });
+        return dto;
       });
     },
 
@@ -198,7 +232,14 @@ export function createIssuesService(db: Database) {
           boardRank: generateKeyBetween(await repository.lastRank(projectId, state.id), null),
         });
         await repository.setLabels(row.id, labelIds);
-        return toDto(tx, row);
+        const dto = await toDto(tx, row);
+        // Last, so the event lock is held as briefly as possible.
+        await recordEvent(tx, {
+          type: 'issue.created',
+          ...eventBase(row, reporterId),
+          payload: issueRef(row),
+        });
+        return dto;
       });
     },
 
@@ -226,7 +267,7 @@ export function createIssuesService(db: Database) {
       };
     },
 
-    update(projectId: string, number: number, input: UpdateIssue): Promise<Issue> {
+    update(projectId: string, actorId: string, number: number, input: UpdateIssue): Promise<Issue> {
       return unitOfWork(async (tx) => {
         const catalog = createProjectCatalog(tx);
         const repository = createIssuesRepository(tx);
@@ -237,14 +278,31 @@ export function createIssuesService(db: Database) {
         await checkReferences(tx, projectId, input);
 
         const { labelIds, stateId, ...fields } = input;
+        const changed = await changedFields(tx, current, input);
         const move =
           stateId && stateId !== current.stateId
             ? // A changed state puts the issue at the bottom of the target column.
               await place(tx, current, stateId, { afterId: null, beforeId: null })
-            : {};
-        const row = await repository.update(current.id, { ...fields, ...move });
+            : undefined;
+        const row = await repository.update(current.id, { ...fields, ...move?.patch });
         if (labelIds) await repository.setLabels(row.id, labelIds);
-        return toDto(tx, row);
+        const dto = await toDto(tx, row);
+
+        if (changed.length > 0) {
+          await recordEvent(tx, {
+            type: 'issue.updated',
+            ...eventBase(row, actorId),
+            payload: { ...issueRef(row), fields: changed },
+          });
+        }
+        if (move) {
+          await recordEvent(tx, {
+            type: 'issue.moved',
+            ...eventBase(row, actorId),
+            payload: { ...issueRef(row), from: move.from, to: move.to },
+          });
+        }
+        return dto;
       });
     },
   };

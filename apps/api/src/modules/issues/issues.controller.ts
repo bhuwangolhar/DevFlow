@@ -37,14 +37,14 @@ export function createIssuesController(service: IssuesService) {
       const { projectId } = getMembership(res);
       const { params } = issueRequest.data(req);
       const { body } = moveIssueRequest.data(req);
-      res.status(200).json(await service.move(projectId, params.number, body));
+      res.status(200).json(await service.move(projectId, getUserId(res), params.number, body));
     },
 
     update: async (req: Request, res: Response): Promise<void> => {
       const { projectId } = getMembership(res);
       const { params } = issueRequest.data(req);
       const { body } = updateIssueRequest.data(req);
-      res.status(200).json(await service.update(projectId, params.number, body));
+      res.status(200).json(await service.update(projectId, getUserId(res), params.number, body));
     },
   };
 }

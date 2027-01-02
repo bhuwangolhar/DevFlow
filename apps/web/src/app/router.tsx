@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router';
 import { BoardPage } from '@/features/board/pages/BoardPage';
+import { ActivityPage } from '@/features/events/pages/ActivityPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { StatusPage } from '@/features/health/pages/StatusPage';
 import { IssueDetailPage } from '@/features/issues/pages/IssueDetailPage';
@@ -35,7 +36,8 @@ export const routes: RouteObject[] = [
         path: 'projects/:projectId',
         element: <ProjectLayout />,
         children: [
-          { index: true, element: <Navigate to="board" replace /> },
+          { index: true, element: <Navigate to="activity" replace /> },
+          { path: 'activity', element: <ActivityPage /> },
           { path: 'board', element: <BoardPage /> },
           { path: 'settings', element: <SettingsPage /> },
           { path: 'issues', element: <IssueListPage /> },

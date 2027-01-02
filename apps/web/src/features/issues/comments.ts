@@ -38,6 +38,11 @@ export function useCommentMutation(projectId: string, number: string) {
       return api.request(url, { method: change.method, body, schema });
     },
     onError: (error) => toast.add({ title: error.message, type: 'error' }),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: key(projectId, number) }),
+    onSettled: () =>
+      Promise.all(
+        [key(projectId, number), ['projects', projectId, 'events']].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }

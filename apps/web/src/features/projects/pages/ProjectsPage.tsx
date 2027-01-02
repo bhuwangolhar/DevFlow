@@ -27,7 +27,7 @@ function CreateProjectForm() {
     create.mutate(values, {
       onSuccess: (project) => {
         toast.add({ title: 'Project created', type: 'success' });
-        void navigate(`/app/projects/${project.id}/board`);
+        void navigate(`/app/projects/${project.id}/activity`);
       },
       onError: (error) => toast.add({ title: error.message, type: 'error' }),
     });
@@ -75,7 +75,7 @@ export function ProjectsPage() {
         <ul className="divide-y rounded-lg border">
           {data.items.map((project) => (
             <li key={project.id} className="p-3">
-              <Link to={`/app/projects/${project.id}/board`} className="font-medium underline">
+              <Link to={`/app/projects/${project.id}/activity`} className="font-medium underline">
                 {project.name}
               </Link>
               <span className="ml-2 text-xs text-muted-foreground">{project.role}</span>

@@ -22,3 +22,10 @@
 - A card's place is a fractional index (`board_rank`), so a move writes one row. When a key would exceed 32 characters the whole column is rewritten with short keys.
 - Moves, creates and state changes lock the project's counter row, so two cards never get the same key.
 - A state cannot be deleted while it has issues, or if it is the last of its category. Its category never changes.
+
+## Events
+
+- `recordEvent(tx, …)` writes the event in the same transaction as the change, so both commit or neither does.
+- Events so far: `issue.created`, `issue.updated`, `issue.moved`, `issue.commented`. Comment edits and settings changes are not recorded.
+- It takes a per-project advisory lock until commit, so event ids become visible in order. It must be the last write in a transaction.
+- The table is append-only: a trigger rejects updates, and no code deletes rows except by deleting a project.

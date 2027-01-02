@@ -13,6 +13,8 @@ erDiagram
   projects ||--o{ labels : has
   issues ||--o{ issue_comments : has
   users ||--o{ issue_comments : writes
+  projects ||--o{ events : logs
+  users ||--o{ events : causes
 
   users {
     uuid id PK
@@ -97,5 +99,15 @@ erDiagram
     text body
     timestamptz created_at
     timestamptz edited_at
+  }
+  events {
+    bigint id PK
+    uuid project_id FK
+    uuid actor_id FK
+    text type
+    text entity_type
+    uuid entity_id
+    jsonb payload
+    timestamptz created_at
   }
 ```
