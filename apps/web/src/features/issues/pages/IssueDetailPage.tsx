@@ -1,4 +1,4 @@
-import { hasRole, ISSUE_PRIORITIES, type IssuePriority } from '@devflow/shared';
+import { canTransition, hasRole, ISSUE_PRIORITIES, type IssuePriority } from '@devflow/shared';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Markdown } from '@/components/Markdown';
@@ -80,7 +80,11 @@ export function IssueDetailPage() {
             value={pending?.stateId ?? issue.state.id}
             onChange={(event) => update.mutate({ stateId: event.target.value })}
           >
-            {(states.data?.items ?? [issue.state]).map((state) => (
+            {(
+              states.data?.items.filter((state) =>
+                canTransition(issue.state.category, state.category),
+              ) ?? [issue.state]
+            ).map((state) => (
               <option key={state.id} value={state.id}>
                 {state.name}
               </option>

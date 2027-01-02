@@ -5,6 +5,7 @@ import {
   createIssueRequest,
   issueRequest,
   listIssuesRequest,
+  moveIssueRequest,
   updateIssueRequest,
 } from './issues.schemas';
 import type { IssuesService } from './issues.service';
@@ -26,6 +27,17 @@ export function createIssuesController(service: IssuesService) {
       const { projectId } = getMembership(res);
       const { params } = issueRequest.data(req);
       res.status(200).json(await service.get(projectId, params.number));
+    },
+
+    board: async (_req: Request, res: Response): Promise<void> => {
+      res.status(200).json(await service.board(getMembership(res).projectId));
+    },
+
+    move: async (req: Request, res: Response): Promise<void> => {
+      const { projectId } = getMembership(res);
+      const { params } = issueRequest.data(req);
+      const { body } = moveIssueRequest.data(req);
+      res.status(200).json(await service.move(projectId, params.number, body));
     },
 
     update: async (req: Request, res: Response): Promise<void> => {

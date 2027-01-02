@@ -6,6 +6,7 @@ import {
   labelSchema,
   updateLabelSchema,
   createProjectSchema,
+  createStateSchema,
   errorResponseSchema,
   memberListSchema,
   memberSchema,
@@ -13,11 +14,14 @@ import {
   projectSchema,
   updateMemberSchema,
   updateProjectSchema,
+  updateStateSchema,
+  workflowStateSchema,
   workflowStateListSchema,
 } from '@devflow/shared';
 import type { z } from 'zod';
 import { jsonContent } from '../../common/openapi/json-content';
-import { labelParamsSchema } from './labels';
+import { labelParamsSchema } from './labels.controller';
+import { stateParamsSchema } from './states.controller';
 import { memberParamsSchema, projectParamsSchema } from './projects.schemas';
 
 interface Operation {
@@ -108,6 +112,31 @@ const operations: Operation[] = [
     status: 200,
     params: project,
     response: workflowStateListSchema,
+  },
+  {
+    method: 'post',
+    path: `${one}/states`,
+    summary: 'Create a state (maintainer)',
+    status: 201,
+    params: project,
+    body: createStateSchema,
+    response: workflowStateSchema,
+  },
+  {
+    method: 'patch',
+    path: `${one}/states/{stateId}`,
+    summary: 'Rename or reorder a state (maintainer)',
+    status: 200,
+    params: stateParamsSchema,
+    body: updateStateSchema,
+    response: workflowStateSchema,
+  },
+  {
+    method: 'delete',
+    path: `${one}/states/{stateId}`,
+    summary: 'Delete an empty state (maintainer)',
+    status: 204,
+    params: stateParamsSchema,
   },
   {
     method: 'get',

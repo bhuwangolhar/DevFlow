@@ -1,4 +1,9 @@
-import { createIssueSchema, issueListQuerySchema, updateIssueSchema } from '@devflow/shared';
+import {
+  createIssueSchema,
+  issueListQuerySchema,
+  moveIssueSchema,
+  updateIssueSchema,
+} from '@devflow/shared';
 import { z } from 'zod';
 import { validate } from '../../common/middleware/validate';
 
@@ -11,3 +16,4 @@ export const createIssueRequest = validate({ body: createIssueSchema });
 export const listIssuesRequest = validate({ query: issueListQuerySchema });
 export const issueRequest = validate({ params: issueParamsSchema });
 export const updateIssueRequest = validate({ body: updateIssueSchema });
+export const moveIssueRequest = validate({ body: moveIssueSchema });

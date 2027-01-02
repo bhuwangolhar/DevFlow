@@ -90,7 +90,8 @@ describe('create and update', () => {
     const done = (await send('patch', '/issues/1', { stateId: ids.done }).expect(200))
       .body as Issue;
     expect(done.closedAt).not.toBeNull();
-    const open = (await send('patch', '/issues/1', { stateId: ids.in_progress }).expect(200))
+    await send('patch', '/issues/1', { stateId: ids.in_progress }).expect(422);
+    const open = (await send('patch', '/issues/1', { stateId: ids.todo }).expect(200))
       .body as Issue;
     expect(open.closedAt).toBeNull();
   });

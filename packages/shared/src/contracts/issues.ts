@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ISSUE_PRIORITIES, STATE_CATEGORIES } from '../domain';
 import { labelSchema } from './labels';
+import { workflowStateSchema } from './projects';
 
 const title = z.string().trim().min(1).max(256);
 const body = z.string().max(50_000);
@@ -66,6 +67,30 @@ export const issueListSchema = z
   .object({ items: z.array(issueSchema), nextCursor: z.string().nullable() })
   .meta({ id: 'IssueList' });
 
+export const moveIssueSchema = z
+  .object({
+    stateId: z.uuid(),
+    /** The card that ends up directly above the moved one. */
+    afterId: z.uuid().nullable().default(null),
+    /** The card that ends up below it. With both null, the card goes to the bottom. */
+    beforeId: z.uuid().nullable().default(null),
+  })
+  .meta({ id: 'MoveIssue' });
+
+export const boardSchema = z
+  .object({
+    columns: z.array(
+      z.object({
+        state: workflowStateSchema,
+        issues: z.array(issueSchema.omit({ body: true })),
+        hasMore: z.boolean(),
+      }),
+    ),
+  })
+  .meta({ id: 'Board' });
+
+export type MoveIssue = z.infer<typeof moveIssueSchema>;
+export type Board = z.infer<typeof boardSchema>;
 export type CreateIssue = z.infer<typeof createIssueSchema>;
 export type UpdateIssue = z.infer<typeof updateIssueSchema>;
 export type IssueListQuery = z.infer<typeof issueListQuerySchema>;

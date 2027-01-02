@@ -83,6 +83,19 @@ export const workflowStateListSchema = z
   .object({ items: z.array(workflowStateSchema) })
   .meta({ id: 'WorkflowStateList' });
 
+const stateName = z.string().trim().min(1).max(50);
+export const createStateSchema = z
+  .object({ name: stateName, category: z.enum(STATE_CATEGORIES) })
+  .meta({ id: 'CreateWorkflowState' });
+// The category is fixed: changing it would silently open or close every issue in the column.
+export const updateStateSchema = z
+  .object({ name: stateName, position: z.number().int().min(0) })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, 'provide at least one field')
+  .meta({ id: 'UpdateWorkflowState' });
+
+export type CreateState = z.infer<typeof createStateSchema>;
+export type UpdateState = z.infer<typeof updateStateSchema>;
 export type WorkflowState = z.infer<typeof workflowStateSchema>;
 export type CreateProject = z.infer<typeof createProjectSchema>;
 export type UpdateProject = z.infer<typeof updateProjectSchema>;

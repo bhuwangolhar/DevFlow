@@ -1,10 +1,13 @@
-import type {
-  CreateIssue,
-  Issue,
-  IssueListQuery,
-  UpdateIssue,
-  User,
-  UserSummary,
+import {
+  canTransition,
+  type Board,
+  type MoveIssue,
+  type CreateIssue,
+  type Issue,
+  type IssueListQuery,
+  type UpdateIssue,
+  type User,
+  type UserSummary,
 } from '@devflow/shared';
 import { generateKeyBetween } from 'fractional-indexing';
 import { NotFoundError, UnprocessableError } from '../../common/errors/app-error';
@@ -13,7 +16,10 @@ import { createUnitOfWork, type DbExecutor } from '../../common/unit-of-work';
 import type { Database } from '../../db/client';
 import { createProjectCatalog } from '../projects';
 import { createUsersService } from '../users';
-import { createIssuesRepository, type IssueRow } from './issues.repository';
+import { insertionIndex, planPlacement } from './board';
+import { createIssuesRepository, type IssuePatch, type IssueRow } from './issues.repository';
+
+const BOARD_COLUMN_LIMIT = 200;
 
 const notFound = () => new NotFoundError('Issue not found');
 
@@ -88,7 +94,87 @@ export function createIssuesService(db: Database) {
     }
   }
 
+  /**
+   * Puts an issue into a column, for both PATCH and move. The caller must hold the project's
+   * sequence lock, so no other card can take the same key meanwhile.
+   */
+  async function place(
+    executor: DbExecutor,
+    current: IssueRow,
+    stateId: string,
+    anchors: { afterId: string | null; beforeId: string | null },
+  ): Promise<IssuePatch> {
+    const states = await createProjectCatalog(executor).listStates(current.projectId);
+    const from = states.find((state) => state.id === current.stateId);
+    const to = states.find((state) => state.id === stateId);
+    if (!from || !to) throw new UnprocessableError('Unknown state for this project');
+    if (!canTransition(from.category, to.category)) {
+      throw new UnprocessableError('Reopen the issue into a to-do state first');
+    }
+
+    const repository = createIssuesRepository(executor);
+    const column = (await repository.column(current.projectId, stateId)).filter(
+      (card) => card.id !== current.id,
+    );
+    const index = insertionIndex(
+      column.map((card) => card.id),
+      anchors,
+    );
+    const { rank, others } = planPlacement(
+      column.map((card) => card.rank),
+      index,
+    );
+    if (others) {
+      for (const [i, card] of column.entries()) {
+        const fresh = others[i];
+        if (fresh !== undefined) await repository.setRank(card.id, fresh);
+      }
+    }
+
+    const wasDone = from.category === 'done';
+    const isDone = to.category === 'done';
+    return {
+      stateId,
+      boardRank: rank,
+      closed: isDone === wasDone ? undefined : isDone ? 'now' : 'open',
+    };
+  }
+
   return {
+    async board(projectId: string): Promise<Board> {
+      const states = await createProjectCatalog(db).listStates(projectId);
+      const repository = createIssuesRepository(db);
+      const columns = await Promise.all(
+        states.map((state) => repository.listColumn(projectId, state.id, BOARD_COLUMN_LIMIT + 1)),
+      );
+      // One batch for all columns, so the query count does not grow with the card count.
+      const dtos = await toDtos(
+        db,
+        projectId,
+        columns.flatMap((rows) => rows.slice(0, BOARD_COLUMN_LIMIT)),
+      );
+      const byId = new Map(dtos.map(({ body: _body, ...card }) => [card.id, card]));
+      return {
+        columns: states.map(({ id, name, category, position }, i) => ({
+          state: { id, name, category, position },
+          issues: (columns[i] ?? []).flatMap((row) => byId.get(row.id) ?? []),
+          hasMore: (columns[i]?.length ?? 0) > BOARD_COLUMN_LIMIT,
+        })),
+      };
+    },
+
+    move(projectId: string, number: number, input: MoveIssue): Promise<Issue> {
+      return unitOfWork(async (tx) => {
+        const repository = createIssuesRepository(tx);
+        await createProjectCatalog(tx).lockSequence(projectId);
+        const current = await repository.lockByNumber(projectId, number);
+        if (!current) throw notFound();
+        const { stateId, ...anchors } = input;
+        const row = await repository.update(current.id, await place(tx, current, stateId, anchors));
+        return toDto(tx, row);
+      });
+    },
+
     create(projectId: string, reporterId: string, input: CreateIssue): Promise<Issue> {
       return unitOfWork(async (tx) => {
         const catalog = createProjectCatalog(tx);
@@ -151,20 +237,11 @@ export function createIssuesService(db: Database) {
         await checkReferences(tx, projectId, input);
 
         const { labelIds, stateId, ...fields } = input;
-        let move = {};
-        if (stateId && stateId !== current.stateId) {
-          const states = await catalog.listStates(projectId);
-          const target = states.find((item) => item.id === stateId);
-          if (!target) throw new UnprocessableError('Unknown state for this project');
-          const wasDone = current.closedAt !== null;
-          const isDone = target.category === 'done';
-          move = {
-            stateId,
-            // A changed state puts the issue at the bottom of the target column.
-            boardRank: generateKeyBetween(await repository.lastRank(projectId, stateId), null),
-            closed: isDone === wasDone ? undefined : isDone ? 'now' : 'open',
-          };
-        }
+        const move =
+          stateId && stateId !== current.stateId
+            ? // A changed state puts the issue at the bottom of the target column.
+              await place(tx, current, stateId, { afterId: null, beforeId: null })
+            : {};
         const row = await repository.update(current.id, { ...fields, ...move });
         if (labelIds) await repository.setLabels(row.id, labelIds);
         return toDto(tx, row);
