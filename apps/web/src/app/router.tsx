@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router';
+import { BoardPage } from '@/features/board/pages/BoardPage';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { StatusPage } from '@/features/health/pages/StatusPage';
 import { IssueDetailPage } from '@/features/issues/pages/IssueDetailPage';
@@ -6,6 +7,7 @@ import { IssueListPage } from '@/features/issues/pages/IssueListPage';
 import { NewIssuePage } from '@/features/issues/pages/NewIssuePage';
 import { ProjectLayout } from '@/features/projects/pages/ProjectLayout';
 import { ProjectsPage } from '@/features/projects/pages/ProjectsPage';
+import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { ProtectedLayout } from './layouts/ProtectedLayout';
 import { PublicLayout } from './layouts/PublicLayout';
 import { NotFoundPage } from './NotFoundPage';
@@ -33,7 +35,9 @@ export const routes: RouteObject[] = [
         path: 'projects/:projectId',
         element: <ProjectLayout />,
         children: [
-          { index: true, element: <Navigate to="issues" replace /> },
+          { index: true, element: <Navigate to="board" replace /> },
+          { path: 'board', element: <BoardPage /> },
+          { path: 'settings', element: <SettingsPage /> },
           { path: 'issues', element: <IssueListPage /> },
           { path: 'issues/new', element: <NewIssuePage /> },
           { path: 'issues/:number', element: <IssueDetailPage /> },
