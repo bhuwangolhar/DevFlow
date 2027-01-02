@@ -1,0 +1,266 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`webhook payload contract > check.completed matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "conclusion": "string",
+    "entityId": "string",
+    "entityType": "string",
+    "name": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > issue.commented matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "commentId": "string",
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > issue.created matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > issue.moved matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "from": "string",
+    "number": "number",
+    "title": "string",
+    "to": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > issue.updated matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "fields": [
+      "string",
+    ],
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > pr.closed matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > pr.commented matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "commentId": "string",
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > pr.merged matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "closedIssues": [],
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > pr.opened matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > pr.review_submitted matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "number": "number",
+    "state": "string",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;
+
+exports[`webhook payload contract > pr.updated matches its schema and shape 1`] = `
+{
+  "actor": {
+    "id": "string",
+    "login": "string",
+  },
+  "createdAt": "string",
+  "data": {
+    "entityId": "string",
+    "entityType": "string",
+    "headSha": "string",
+    "number": "number",
+    "title": "string",
+  },
+  "id": "number",
+  "project": {
+    "id": "string",
+    "name": "string",
+    "slug": "string",
+  },
+  "type": "string",
+}
+`;

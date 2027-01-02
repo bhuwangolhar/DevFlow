@@ -72,8 +72,8 @@ jobs:
             exit 1
           fi
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage thresholds
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

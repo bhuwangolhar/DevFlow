@@ -24,3 +24,4 @@ export function createAuthModule({ db, env, logger, github }: AuthModuleDependen
   const controller = createAuthController({ service, env, logger, github });
   return createAuthRouter(controller, env.JWT_ACCESS_SECRET);
 }
+export { signAccessToken } from './tokens';

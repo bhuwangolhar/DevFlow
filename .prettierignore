@@ -5,3 +5,7 @@ package-lock.json
 .husky/_
 apps/api/src/db/migrations
 docs/ai-eval.md
+
+apps/api/openapi.snapshot.json
+**/__snapshots__
+docs/perf
