@@ -7,6 +7,7 @@ import {
   closePull,
   mergePull,
   createPull,
+  fetchChecks,
   fetchComments,
   fetchFiles,
   fetchPull,
@@ -89,3 +90,9 @@ export const useMergePull = (projectId: string, number: string) =>
 
 export const useClosePull = (projectId: string, number: string) =>
   usePullMutation(projectId, () => closePull(projectId, number));
+
+export const useChecks = (projectId: string, number: string) =>
+  useQuery({
+    queryKey: [...key(projectId), number, 'checks'],
+    queryFn: ({ signal }) => fetchChecks(projectId, number, signal),
+  });

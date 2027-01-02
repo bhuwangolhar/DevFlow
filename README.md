@@ -29,8 +29,37 @@
 - Kanban board with drag and drop, custom columns and state rules.
 - Pull requests from a pasted unified diff, a diff viewer, reviews, line comment threads, merge and close.
 - `fixes #n`, `closes #n` and `resolves #n` close issues when a pull request merges.
+- Scoped, hashed personal API tokens, and a checks API for external CI.
 
-Planned next: API tokens and a checks API, branch protection, signed webhooks, and AI summaries with duplicate detection. DevFlow does not host git repositories.
+Planned next: branch protection, signed webhooks, and AI summaries with duplicate detection. DevFlow does not host git repositories.
+
+## Report a check from CI
+
+Create a token with the `checks:write` scope under **API tokens**. Add `pulls:read` to look up the head SHA.
+
+```bash
+API=https://api.devflow.bhuvangolhar.space/api/v1/projects/PROJECT_ID/pulls/PR_NUMBER
+SHA=$(curl -s "$API" -H "Authorization: Bearer $DEVFLOW_TOKEN" | jq -r .headSha)
+curl -X POST "$API/checks" \
+  -H "Authorization: Bearer $DEVFLOW_TOKEN" -H "Content-Type: application/json" \
+  -d "{\"headSha\":\"$SHA\",\"name\":\"tests\",\"status\":\"completed\",\"conclusion\":\"success\"}"
+```
+
+In GitHub Actions, store the token as the secret `DEVFLOW_TOKEN` and add a step after your tests:
+
+```yaml
+- name: Report to DevFlow
+  if: always()
+  env:
+    DEVFLOW_TOKEN: ${{ secrets.DEVFLOW_TOKEN }}
+    API: https://api.devflow.bhuvangolhar.space/api/v1/projects/PROJECT_ID/pulls/PR_NUMBER
+    RESULT: ${{ job.status == 'success' && 'success' || 'failure' }}
+  run: |
+    SHA=$(curl -sf "$API" -H "Authorization: Bearer $DEVFLOW_TOKEN" | jq -r .headSha)
+    curl -sf -X POST "$API/checks" \
+      -H "Authorization: Bearer $DEVFLOW_TOKEN" -H "Content-Type: application/json" \
+      -d "{\"headSha\":\"$SHA\",\"name\":\"tests\",\"status\":\"completed\",\"conclusion\":\"$RESULT\"}"
+```
 
 ## Architecture
 

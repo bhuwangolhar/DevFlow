@@ -1,7 +1,10 @@
-import express, { Router, type RequestHandler } from 'express';
+import express, { Router } from 'express';
 import { createRateLimit } from '../../common/middleware/rate-limit';
 import type { Database } from '../../db/client';
+import type { Access } from '../api-tokens';
 import { createProjectGuard } from '../projects';
+import { createChecksController, reportCheckRequest } from './checks.controller';
+import { createChecksService } from './checks.service';
 import {
   createPullRequest,
   createPullsController,
@@ -28,13 +31,7 @@ export { registerPullPaths } from './pulls.openapi';
 const DIFF_BODY_LIMIT = '2mb';
 
 /** Mounted at /api/v1/projects/:projectId/pulls. */
-export function createPullsModule({
-  db,
-  requireAuth,
-}: {
-  db: Database;
-  requireAuth: RequestHandler;
-}): Router {
+export function createPullsModule({ db, access }: { db: Database; access: Access }): Router {
   const controller = createPullsController(createPullsService(db), createMergeService(db));
   const requireRole = createProjectGuard(db);
   const writeLimit = createRateLimit(100);
@@ -42,39 +39,61 @@ export function createPullsModule({
   const diffBody = express.json({ limit: DIFF_BODY_LIMIT });
   const router = Router({ mergeParams: true });
 
-  router.use(requireAuth);
-  router.get('/', requireRole('viewer'), listPullsRequest, controller.list);
-  router.post('/', ...write, diffBody, createPullRequest, controller.create);
-  router.get('/:number', requireRole('viewer'), pullRequest, controller.get);
-  router.get('/:number/files', requireRole('viewer'), pullRequest, controller.files);
+  const read = access.sessionOrToken('pulls:read');
+  const edit = access.sessionOrToken('pulls:write');
+  router.get('/', read, requireRole('viewer'), listPullsRequest, controller.list);
+  router.post('/', edit, ...write, diffBody, createPullRequest, controller.create);
+  router.get('/:number', read, requireRole('viewer'), pullRequest, controller.get);
+  router.get('/:number/files', read, requireRole('viewer'), pullRequest, controller.files);
   router.post(
     '/:number/revisions',
+    edit,
     ...write,
     diffBody,
     pullRequest,
     createRevisionRequest,
     controller.addRevision,
   );
-  router.post('/:number/ready', ...write, pullRequest, controller.markReady);
-
+  router.post('/:number/ready', edit, ...write, pullRequest, controller.markReady);
+  // Merging stays a human action: no token can do it.
   router.post(
     '/:number/merge',
+    access.sessionOnly,
     writeLimit,
     requireRole('maintainer'),
     pullRequest,
     mergeRequest,
     controller.merge,
   );
-  router.post('/:number/close', ...write, pullRequest, controller.close);
+  router.post('/:number/close', edit, ...write, pullRequest, controller.close);
 
   const reviews = createReviewsController(createReviewsService(db));
-  const read = [requireRole('viewer'), pullRequest];
+  const view = [read, requireRole('viewer'), pullRequest];
   const thread = '/:number/comments/:commentId';
-  router.get('/:number/reviews', ...read, reviews.list);
-  router.post('/:number/reviews', ...write, pullRequest, createReviewRequest, reviews.submit);
-  router.get('/:number/comments', ...read, reviews.listComments);
-  router.post('/:number/comments', ...write, pullRequest, createCommentRequest, reviews.comment);
-  router.post(`${thread}/resolve`, ...write, threadRequest, reviews.resolve);
-  router.post(`${thread}/unresolve`, ...write, threadRequest, reviews.unresolve);
+  router.get('/:number/reviews', ...view, reviews.list);
+  router.post('/:number/reviews', edit, ...write, pullRequest, createReviewRequest, reviews.submit);
+  router.get('/:number/comments', ...view, reviews.listComments);
+  router.post(
+    '/:number/comments',
+    edit,
+    ...write,
+    pullRequest,
+    createCommentRequest,
+    reviews.comment,
+  );
+  router.post(`${thread}/resolve`, edit, ...write, threadRequest, reviews.resolve);
+  router.post(`${thread}/unresolve`, edit, ...write, threadRequest, reviews.unresolve);
+
+  const checks = createChecksController(createChecksService(db));
+  router.get('/:number/checks', ...view, checks.list);
+  router.post(
+    '/:number/checks',
+    access.tokenOnly('checks:write'),
+    createRateLimit(300),
+    requireRole('contributor'),
+    pullRequest,
+    reportCheckRequest,
+    checks.report,
+  );
   return router;
 }

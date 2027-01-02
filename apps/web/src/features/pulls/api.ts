@@ -1,4 +1,5 @@
 import {
+  checkListSchema,
   pullCommentListSchema,
   pullCommentSchema,
   pullFileListSchema,
@@ -79,3 +80,6 @@ export const mergePull = (projectId: string, number: string, expectedHeadSha: st
 
 export const closePull = (projectId: string, number: string) =>
   api.request(`${base(projectId)}/${number}/close`, { method: 'POST', schema: pullSchema });
+
+export const fetchChecks = (projectId: string, number: string, signal: AbortSignal) =>
+  api.request(`${base(projectId)}/${number}/checks`, { schema: checkListSchema, signal });

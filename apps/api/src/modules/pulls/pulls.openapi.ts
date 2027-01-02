@@ -1,11 +1,14 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
+  checkListSchema,
+  checkSchema,
   createPullCommentSchema,
   createPullSchema,
   createReviewSchema,
   pullCommentListSchema,
   pullCommentSchema,
   reviewListSchema,
+  reportCheckSchema,
   reviewSchema,
   createRevisionSchema,
   errorResponseSchema,
@@ -81,6 +84,8 @@ export function registerPullPaths(registry: OpenAPIRegistry): void {
   const extra = [
     ['get', 'reviews', 'Reviews and where reviewers stand (viewer)', reviewListSchema, undefined],
     ['post', 'reviews', 'Submit a review (contributor)', reviewSchema, createReviewSchema],
+    ['get', 'checks', 'Checks for the current head (viewer)', checkListSchema, undefined],
+    ['post', 'checks', 'Report a check (API token, checks:write)', checkSchema, reportCheckSchema],
     ['get', 'comments', 'Line comment threads (viewer)', pullCommentListSchema, undefined],
     ['post', 'comments', 'Comment on a line or reply', pullCommentSchema, createPullCommentSchema],
   ] as const;
