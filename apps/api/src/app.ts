@@ -15,7 +15,7 @@ import { createEventsModule } from './modules/events';
 import { createHealthModule, type ReadinessCheck } from './modules/health';
 import { createIssuesModule } from './modules/issues';
 import { createProjectsModule } from './modules/projects';
-import { createPullsModule } from './modules/pulls';
+import { createBranchProtectionModule, createPullsModule } from './modules/pulls';
 import { buildOpenApiDocument } from './openapi';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -68,6 +68,10 @@ export function createApp({
     const access = createAccess(requireAuth, createApiTokensService(db));
     app.use('/api/v1/me/tokens', createApiTokensModule({ db, requireAuth }));
     app.use('/api/v1/auth', createAuthModule({ db, env, logger, github }));
+    app.use(
+      '/api/v1/projects/:projectId/branch-protection',
+      createBranchProtectionModule({ db, access }),
+    );
     app.use('/api/v1/projects/:projectId/pulls', createPullsModule({ db, access }));
     app.use('/api/v1/projects/:projectId/events', createEventsModule({ db, requireAuth }));
     app.use('/api/v1/projects/:projectId', createIssuesModule({ db, access }));

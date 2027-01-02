@@ -25,7 +25,10 @@ import type { Database } from '../../db/client';
 import { recordEvent } from '../events';
 import { createProjectCatalog } from '../projects';
 import { createUsersService } from '../users';
+import { combineRules } from './mergeability';
+import { createProtectionRepository } from './protection.repository';
 import { createPullsRepository, type PullRow } from './pulls.repository';
+import { createReviewsRepository } from './reviews.repository';
 
 export interface Actor {
   projectId: string;
@@ -179,6 +182,10 @@ export function createPullsService(db: Database) {
         const repository = createPullsRepository(tx);
         const row = await repository.update(current.id, { headSha });
         await repository.replaceFiles(row.id, files);
+        const rules = await createProtectionRepository(tx).list(actor.projectId);
+        if (combineRules(rules, row.targetBranch).dismissStaleReviews) {
+          await createReviewsRepository(tx).dismissStaleApprovals(row.id, headSha);
+        }
         const dto = await toDto(tx, row);
         await recordEvent(tx, updatedEvent(row, actor.userId));
         return dto;

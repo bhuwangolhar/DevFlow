@@ -31,5 +31,6 @@ export function aggregateReviews(
   return {
     approvals: withState('approved'),
     changesRequested: withState('changes_requested'),
+    dismissed: withState('dismissed'),
   };
 }

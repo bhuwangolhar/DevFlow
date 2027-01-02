@@ -221,3 +221,30 @@ export const checkRuns = pgTable(
     ),
   ],
 );
+
+export const branchProtectionRules = pgTable(
+  'branch_protection_rules',
+  {
+    id: id(),
+    projectId: uuid().notNull(),
+    branchPattern: text().notNull(),
+    requiredApprovals: integer().notNull().default(0),
+    requiredCheckNames: text().array().notNull().default([]),
+    dismissStaleReviews: boolean().notNull().default(false),
+    blockOnChangesRequested: boolean().notNull().default(true),
+  },
+  (table) => [
+    primaryKey({ name: 'pk_branch_protection_rules', columns: [table.id] }),
+    foreignKey({
+      name: 'fk_branch_protection_rules_project_id',
+      columns: [table.projectId],
+      foreignColumns: [projects.id],
+    }).onDelete('cascade'),
+    // Its index also covers the foreign key.
+    unique('uq_branch_protection_rules_project_id_branch_pattern').on(
+      table.projectId,
+      table.branchPattern,
+    ),
+    check('ck_branch_protection_rules_approvals', sql`${table.requiredApprovals} between 0 and 6`),
+  ],
+);

@@ -1,5 +1,6 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
+  branchProtectionSchema,
   checkListSchema,
   checkSchema,
   createPullCommentSchema,
@@ -12,6 +13,7 @@ import {
   reviewSchema,
   createRevisionSchema,
   errorResponseSchema,
+  mergeabilitySchema,
   pullFileListSchema,
   pullListQuerySchema,
   pullListSchema,
@@ -86,6 +88,13 @@ export function registerPullPaths(registry: OpenAPIRegistry): void {
     ['post', 'reviews', 'Submit a review (contributor)', reviewSchema, createReviewSchema],
     ['get', 'checks', 'Checks for the current head (viewer)', checkListSchema, undefined],
     ['post', 'checks', 'Report a check (API token, checks:write)', checkSchema, reportCheckSchema],
+    [
+      'get',
+      'mergeability',
+      'Whether it can merge, and why not (viewer)',
+      mergeabilitySchema,
+      undefined,
+    ],
     ['get', 'comments', 'Line comment threads (viewer)', pullCommentListSchema, undefined],
     ['post', 'comments', 'Comment on a line or reply', pullCommentSchema, createPullCommentSchema],
   ] as const;
@@ -134,4 +143,20 @@ export function registerPullPaths(registry: OpenAPIRegistry): void {
     request: { params: pullParamsSchema },
     responses: { 200: one, default: error },
   });
+  for (const method of ['get', 'put'] as const) {
+    registry.registerPath({
+      ...common,
+      method,
+      path: '/api/v1/projects/{projectId}/branch-protection',
+      summary: method === 'get' ? 'Rules (viewer)' : 'Replace all rules (maintainer)',
+      request: {
+        params: project,
+        ...(method === 'put' && { body: jsonContent(branchProtectionSchema) }),
+      },
+      responses: {
+        200: { description: 'Rules', ...jsonContent(branchProtectionSchema) },
+        default: error,
+      },
+    });
+  }
 }

@@ -13,6 +13,8 @@ import {
   mergeRequest,
   pullRequest,
 } from './pulls.controller';
+import { createProtectionController, replaceRulesRequest } from './protection.controller';
+import { createProtectionService } from './protection.service';
 import { createMergeService } from './merge.service';
 import { createPullsService } from './pulls.service';
 import {
@@ -23,6 +25,7 @@ import {
 } from './reviews.controller';
 import { createReviewsService } from './reviews.service';
 
+export { createProtectionService } from './protection.service';
 export { createPullsService } from './pulls.service';
 export { createReviewsService } from './reviews.service';
 export { registerPullPaths } from './pulls.openapi';
@@ -84,6 +87,9 @@ export function createPullsModule({ db, access }: { db: Database; access: Access
   router.post(`${thread}/resolve`, edit, ...write, threadRequest, reviews.resolve);
   router.post(`${thread}/unresolve`, edit, ...write, threadRequest, reviews.unresolve);
 
+  const protection = createProtectionController(createProtectionService(db));
+  router.get('/:number/mergeability', ...view, protection.mergeability);
+
   const checks = createChecksController(createChecksService(db));
   router.get('/:number/checks', ...view, checks.list);
   router.post(
@@ -94,6 +100,29 @@ export function createPullsModule({ db, access }: { db: Database; access: Access
     pullRequest,
     reportCheckRequest,
     checks.report,
+  );
+  return router;
+}
+
+/** Mounted at /api/v1/projects/:projectId/branch-protection. Sessions only. */
+export function createBranchProtectionModule({
+  db,
+  access,
+}: {
+  db: Database;
+  access: Access;
+}): Router {
+  const controller = createProtectionController(createProtectionService(db));
+  const requireRole = createProjectGuard(db);
+  const router = Router({ mergeParams: true });
+  router.get('/', access.sessionOnly, requireRole('viewer'), controller.list);
+  router.put(
+    '/',
+    access.sessionOnly,
+    createRateLimit(60),
+    requireRole('maintainer'),
+    replaceRulesRequest,
+    controller.replace,
   );
   return router;
 }
