@@ -1,6 +1,8 @@
 import type { ProjectRole } from '@devflow/shared';
 import { Router, type RequestHandler } from 'express';
 import { createRateLimit } from '../../common/middleware/rate-limit';
+import type { Database } from '../../db/client';
+import { addLabelRoutes } from './labels';
 import type { ProjectsController } from './projects.controller';
 import {
   addMemberRequest,
@@ -14,10 +16,11 @@ export interface ProjectsRouterDependencies {
   controller: ProjectsController;
   requireAuth: RequestHandler;
   requireRole: (minimum: ProjectRole) => RequestHandler;
+  db: Database;
 }
 
 export function createProjectsRouter(deps: ProjectsRouterDependencies): Router {
-  const { controller, requireAuth, requireRole } = deps;
+  const { controller, requireAuth, requireRole, db } = deps;
   const router = Router();
   const writeLimit = createRateLimit(100);
   // Order on every route: sign-in, then membership, then body validation.
@@ -58,5 +61,6 @@ export function createProjectsRouter(deps: ProjectsRouterDependencies): Router {
     memberRequest,
     controller.removeMember,
   );
+  addLabelRoutes(router, { db, requireRole, writeLimit });
   return router;
 }

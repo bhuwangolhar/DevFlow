@@ -1,6 +1,10 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
   addMemberSchema,
+  createLabelSchema,
+  labelListSchema,
+  labelSchema,
+  updateLabelSchema,
   createProjectSchema,
   errorResponseSchema,
   memberListSchema,
@@ -12,6 +16,7 @@ import {
 } from '@devflow/shared';
 import type { z } from 'zod';
 import { jsonContent } from '../../common/openapi/json-content';
+import { labelParamsSchema } from './labels';
 import { memberParamsSchema, projectParamsSchema } from './projects.schemas';
 
 interface Operation {
@@ -94,6 +99,39 @@ const operations: Operation[] = [
     summary: 'Remove a member (owner)',
     status: 204,
     params: member,
+  },
+  {
+    method: 'get',
+    path: `${one}/labels`,
+    summary: 'List labels (viewer)',
+    status: 200,
+    params: project,
+    response: labelListSchema,
+  },
+  {
+    method: 'post',
+    path: `${one}/labels`,
+    summary: 'Create a label (maintainer)',
+    status: 201,
+    params: project,
+    body: createLabelSchema,
+    response: labelSchema,
+  },
+  {
+    method: 'patch',
+    path: `${one}/labels/{labelId}`,
+    summary: 'Update a label (maintainer)',
+    status: 200,
+    params: labelParamsSchema,
+    body: updateLabelSchema,
+    response: labelSchema,
+  },
+  {
+    method: 'delete',
+    path: `${one}/labels/{labelId}`,
+    summary: 'Delete a label (maintainer)',
+    status: 204,
+    params: labelParamsSchema,
   },
 ];
 

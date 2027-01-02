@@ -6,6 +6,7 @@ import { createRequireProjectRole } from './projects.middleware';
 import { createProjectsRouter } from './projects.routes';
 import { createProjectsService } from './projects.service';
 
+export { createProjectCatalog } from './project-catalog';
 export { DEFAULT_WORKFLOW_STATES } from './default-states';
 export { getMembership, type Membership } from './projects.middleware';
 export { registerProjectPaths } from './projects.openapi';
@@ -26,6 +27,7 @@ export function createProjectsModule({ db, requireAuth }: ProjectsModuleDependen
   return createProjectsRouter({
     controller: createProjectsController(service),
     requireAuth,
+    db,
     requireRole: createRequireProjectRole(service, getUserId),
   });
 }
