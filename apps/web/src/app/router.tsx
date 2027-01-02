@@ -8,6 +8,11 @@ import { IssueListPage } from '@/features/issues/pages/IssueListPage';
 import { NewIssuePage } from '@/features/issues/pages/NewIssuePage';
 import { ProjectLayout } from '@/features/projects/pages/ProjectLayout';
 import { ProjectsPage } from '@/features/projects/pages/ProjectsPage';
+import { ConversationTab } from '@/features/pulls/pages/ConversationTab';
+import { FilesTab } from '@/features/pulls/pages/FilesTab';
+import { NewPullPage } from '@/features/pulls/pages/NewPullPage';
+import { PullLayout } from '@/features/pulls/pages/PullLayout';
+import { PullListPage } from '@/features/pulls/pages/PullListPage';
 import { SettingsPage } from '@/features/settings/pages/SettingsPage';
 import { ProtectedLayout } from './layouts/ProtectedLayout';
 import { PublicLayout } from './layouts/PublicLayout';
@@ -43,6 +48,16 @@ export const routes: RouteObject[] = [
           { path: 'issues', element: <IssueListPage /> },
           { path: 'issues/new', element: <NewIssuePage /> },
           { path: 'issues/:number', element: <IssueDetailPage /> },
+          { path: 'pulls', element: <PullListPage /> },
+          { path: 'pulls/new', element: <NewPullPage /> },
+          {
+            path: 'pulls/:number',
+            element: <PullLayout />,
+            children: [
+              { index: true, element: <ConversationTab /> },
+              { path: 'files', element: <FilesTab /> },
+            ],
+          },
         ],
       },
     ],

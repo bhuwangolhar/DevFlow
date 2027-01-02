@@ -1,6 +1,6 @@
 import { canTransition, hasRole, ISSUE_PRIORITIES, type IssuePriority } from '@devflow/shared';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { Markdown } from '@/components/Markdown';
 import { FormRow, Select } from '@/components/form-controls';
 import { ErrorState, Loading, usePageTitle } from '@/components/states';
@@ -12,6 +12,8 @@ import {
   useProjectId,
   useStates,
 } from '@/features/projects/hooks';
+import { usePull } from '@/features/pulls/hooks';
+import { ApiError } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import { Comments } from '../components/Comments';
 import { EditIssueForm } from '../components/EditIssueForm';
@@ -34,8 +36,12 @@ function IssueDetail({ number }: { number: string }) {
   const update = useUpdateIssue(projectId, Number(number));
   const [editing, setEditing] = useState(false);
   usePageTitle(issue ? `${issue.title} #${String(issue.number)}` : 'Issue');
+  // Issues and pull requests share numbers, so #12 may be either.
+  const missing = error instanceof ApiError && error.status === 404;
+  const pull = usePull(projectId, number, missing);
 
-  if (isPending) return <Loading />;
+  if (pull.data) return <Navigate to={`/app/projects/${projectId}/pulls/${number}`} replace />;
+  if (isPending || (missing && pull.isFetching)) return <Loading />;
   if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />;
 
   const canWrite = !!project.data && hasRole(project.data.role, 'contributor');
