@@ -57,3 +57,9 @@ transaction: change + event + pg_notify  --commit-->  LISTEN connection  -->  re
 - Each API instance listens and serves its own sockets, so no Redis adapter is needed. WebSocket-only transport needs no sticky sessions.
 - A reconnecting client sends `lastEventId` and gets up to 200 missed events, or is told to reload.
 - Membership is checked at subscribe and at every send. A socket is closed when its access token expires.
+
+## Pull requests
+
+- DevFlow hosts no git. A pull request is a record with a pasted unified diff; `head_sha` is the SHA sent by the caller, or a SHA-1 of the diff.
+- A new push is `POST …/pulls/:number/revisions`, which replaces the files and the head SHA.
+- The diff is limited to 1.5 million characters and 300 files. A file's patch is cut at 2,000 lines or 100,000 characters, while its line counts stay complete.

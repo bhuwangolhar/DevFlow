@@ -15,6 +15,9 @@ erDiagram
   users ||--o{ issue_comments : writes
   projects ||--o{ events : logs
   users ||--o{ events : causes
+  projects ||--o{ pull_requests : has
+  users ||--o{ pull_requests : opens
+  pull_requests ||--o{ pull_request_files : changes
 
   users {
     uuid id PK
@@ -123,5 +126,34 @@ erDiagram
     text last_error
     timestamptz created_at
     timestamptz finished_at
+  }
+  pull_requests {
+    uuid id PK
+    uuid project_id FK
+    int number "shared with issues"
+    text title
+    text body
+    uuid author_id FK
+    text source_branch
+    text target_branch
+    text head_sha
+    text status
+    boolean is_draft
+    timestamptz merged_at
+    uuid merged_by FK
+    timestamptz closed_at
+    timestamptz created_at
+  }
+  pull_request_files {
+    uuid id PK
+    uuid pull_request_id FK
+    text path
+    text old_path
+    text change_type
+    boolean is_binary
+    boolean is_truncated
+    int additions
+    int deletions
+    text patch
   }
 ```

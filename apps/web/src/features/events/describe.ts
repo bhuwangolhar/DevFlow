@@ -23,5 +23,9 @@ export function describeEvent(event: ActivityEvent): string {
     }
     case 'issue.commented':
       return 'commented on';
+    case 'pr.opened':
+      return 'opened pull request';
+    case 'pr.updated':
+      return 'updated pull request';
   }
 }

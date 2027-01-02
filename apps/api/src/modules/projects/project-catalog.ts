@@ -10,6 +10,11 @@ export function createProjectCatalog(db: DbExecutor) {
     lockSequence: (projectId: string) => repository.lockCounter(projectId),
     listStates: (projectId: string) => repository.listStates(projectId),
     listLabels: (projectId: string) => repository.listLabels(projectId),
+    defaultBranch: async (projectId: string) => {
+      const branch = await repository.defaultBranch(projectId);
+      if (!branch) throw new Error('Project not found');
+      return branch;
+    },
     memberIds: async (projectId: string) =>
       (await repository.listMembers(projectId)).map((member) => member.userId),
     isMember: async (projectId: string, userId: string) =>
