@@ -25,13 +25,16 @@ describe('API documentation', () => {
       '/api/v1/auth/refresh',
       '/api/v1/projects',
       '/api/v1/projects/{projectId}',
+      '/api/v1/projects/{projectId}/board',
       '/api/v1/projects/{projectId}/issues',
       '/api/v1/projects/{projectId}/issues/{number}',
+      '/api/v1/projects/{projectId}/issues/{number}/move',
       '/api/v1/projects/{projectId}/labels',
       '/api/v1/projects/{projectId}/labels/{labelId}',
       '/api/v1/projects/{projectId}/members',
       '/api/v1/projects/{projectId}/members/{userId}',
       '/api/v1/projects/{projectId}/states',
+      '/api/v1/projects/{projectId}/states/{stateId}',
     ]);
     expect(Object.keys(doc.components.schemas)).toEqual(
       expect.arrayContaining([

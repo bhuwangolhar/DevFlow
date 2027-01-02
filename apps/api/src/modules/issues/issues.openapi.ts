@@ -1,10 +1,12 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
+  boardSchema,
   createIssueSchema,
   errorResponseSchema,
   issueListQuerySchema,
   issueListSchema,
   issueSchema,
+  moveIssueSchema,
   updateIssueSchema,
 } from '@devflow/shared';
 import { z } from 'zod';
@@ -49,5 +51,21 @@ export function registerIssuePaths(registry: OpenAPIRegistry): void {
     summary: 'Update an issue (contributor)',
     request: { params: issueParamsSchema, body: jsonContent(updateIssueSchema) },
     responses: { 200: one, default: error },
+  });
+  registry.registerPath({
+    ...common,
+    method: 'post',
+    path: `${base}/{number}/move`,
+    summary: 'Move a card (contributor)',
+    request: { params: issueParamsSchema, body: jsonContent(moveIssueSchema) },
+    responses: { 200: one, default: error },
+  });
+  registry.registerPath({
+    ...common,
+    method: 'get',
+    path: '/api/v1/projects/{projectId}/board',
+    summary: 'Columns and cards in board order (viewer)',
+    request: { params: project },
+    responses: { 200: { description: 'The board', ...jsonContent(boardSchema) }, default: error },
   });
 }

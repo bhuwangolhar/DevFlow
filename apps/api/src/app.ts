@@ -57,7 +57,7 @@ export function createApp({
   if (db) {
     const requireAuth = createRequireAuth(env.JWT_ACCESS_SECRET);
     app.use('/api/v1/auth', createAuthModule({ db, env, logger, github }));
-    app.use('/api/v1/projects/:projectId/issues', createIssuesModule({ db, requireAuth }));
+    app.use('/api/v1/projects/:projectId', createIssuesModule({ db, requireAuth }));
     app.use('/api/v1/projects', createProjectsModule({ db, requireAuth }));
   }
 

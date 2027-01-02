@@ -6,10 +6,17 @@
 | ----------------------------- | :----: | :---------: | :--------: | :---: |
 | Read the project and members  |  yes   |     yes     |    yes     |  yes  |
 | Create and update issues      |   no   |     yes     |    yes     |  yes  |
-| Manage labels                 |   no   |     no      |    yes     |  yes  |
+| Manage labels and states      |   no   |     no      |    yes     |  yes  |
 | Change project settings       |   no   |     no      |    yes     |  yes  |
 | Add, change or remove members |   no   |     no      |     no     |  yes  |
 
 - Non-members get 404, members with too low a role get 403.
 - A project has exactly one owner, its creator. The owner cannot be changed or removed.
 - Demo users can only add demo users, and GitHub users can only add GitHub users.
+
+## Board and state rules
+
+- Allowed moves: between `todo` and `in_progress` freely, either of them to `done`, and `done` only back to `todo`.
+- A card's place is a fractional index (`board_rank`), so a move writes one row. When a key would exceed 32 characters the whole column is rewritten with short keys.
+- Moves, creates and state changes lock the project's counter row, so two cards never get the same key.
+- A state cannot be deleted while it has issues, or if it is the last of its category. Its category never changes.

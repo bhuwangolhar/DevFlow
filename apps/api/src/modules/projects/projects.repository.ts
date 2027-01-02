@@ -108,6 +108,34 @@ export function createProjectsRepository(db: DbExecutor) {
         .orderBy(asc(workflowStates.position), asc(workflowStates.createdAt));
     },
 
+    /** Returns undefined when the name is taken. */
+    async insertState(input: {
+      projectId: string;
+      name: string;
+      category: StateCategory;
+      position: number;
+    }) {
+      const rows = await db.insert(workflowStates).values(input).onConflictDoNothing().returning();
+      return rows[0];
+    },
+
+    async updateState(
+      projectId: string,
+      stateId: string,
+      patch: { name?: string | undefined; position?: number },
+    ): Promise<void> {
+      await db
+        .update(workflowStates)
+        .set(patch)
+        .where(and(eq(workflowStates.projectId, projectId), eq(workflowStates.id, stateId)));
+    },
+
+    async deleteState(projectId: string, stateId: string): Promise<void> {
+      await db
+        .delete(workflowStates)
+        .where(and(eq(workflowStates.projectId, projectId), eq(workflowStates.id, stateId)));
+    },
+
     async listLabels(projectId: string) {
       return db
         .select({ id: labels.id, name: labels.name, color: labels.color })

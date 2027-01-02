@@ -1,5 +1,5 @@
 import type { IssuePriority } from '@devflow/shared';
-import { and, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
 import type { Cursor } from '../../common/pagination';
 import type { DbExecutor } from '../../common/unit-of-work';
 import { issueLabels, issues } from './issues.schema';
@@ -69,6 +69,28 @@ export function createIssuesRepository(db: DbExecutor) {
         .orderBy(desc(issues.boardRank))
         .limit(1);
       return rows[0]?.rank ?? null;
+    },
+
+    /** Ids and ranks of one column, in board order. */
+    async column(projectId: string, stateId: string) {
+      return db
+        .select({ id: issues.id, rank: issues.boardRank })
+        .from(issues)
+        .where(and(eq(issues.projectId, projectId), eq(issues.stateId, stateId)))
+        .orderBy(asc(issues.boardRank), asc(issues.id));
+    },
+
+    async setRank(issueId: string, boardRank: string): Promise<void> {
+      await db.update(issues).set({ boardRank }).where(eq(issues.id, issueId));
+    },
+
+    async listColumn(projectId: string, stateId: string, limit: number): Promise<IssueRow[]> {
+      return db
+        .select()
+        .from(issues)
+        .where(and(eq(issues.projectId, projectId), eq(issues.stateId, stateId)))
+        .orderBy(asc(issues.boardRank), asc(issues.id))
+        .limit(limit);
     },
 
     async update(issueId: string, { closed, ...patch }: IssuePatch): Promise<IssueRow> {

@@ -8,7 +8,6 @@ import {
   type ProjectRole,
   type UpdateProject,
   type User,
-  type WorkflowState,
 } from '@devflow/shared';
 import {
   ConflictError,
@@ -99,11 +98,6 @@ export function createProjectsService(db: Database) {
       const row = await repository.update(projectId, patch);
       if (!row) throw notFound();
       return toDto(row, role);
-    },
-
-    async listStates(projectId: string): Promise<WorkflowState[]> {
-      const states = await repository.listStates(projectId);
-      return states.map(({ id, name, category, position }) => ({ id, name, category, position }));
     },
 
     async listMembers(projectId: string): Promise<Member[]> {

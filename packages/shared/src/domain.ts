@@ -20,3 +20,15 @@ export const hasRole = (role: ProjectRole, minimum: ProjectRole): boolean =>
 
 export const ISSUE_PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
 export type IssuePriority = (typeof ISSUE_PRIORITIES)[number];
+
+/** A finished issue must be reopened into a "todo" column before work restarts. */
+const TRANSITIONS: Record<StateCategory, readonly StateCategory[]> = {
+  todo: ['todo', 'in_progress', 'done'],
+  in_progress: ['todo', 'in_progress', 'done'],
+  done: ['done', 'todo'],
+};
+
+export const canTransition = (from: StateCategory, to: StateCategory): boolean =>
+  TRANSITIONS[from].includes(to);
+
+export const MAX_WORKFLOW_STATES = 10;

@@ -2,7 +2,8 @@ import type { ProjectRole } from '@devflow/shared';
 import { Router, type RequestHandler } from 'express';
 import { createRateLimit } from '../../common/middleware/rate-limit';
 import type { Database } from '../../db/client';
-import { addLabelRoutes } from './labels';
+import { addLabelRoutes } from './labels.routes';
+import { addStateRoutes } from './states.routes';
 import type { ProjectsController } from './projects.controller';
 import {
   addMemberRequest,
@@ -61,7 +62,7 @@ export function createProjectsRouter(deps: ProjectsRouterDependencies): Router {
     memberRequest,
     controller.removeMember,
   );
-  router.get('/:projectId/states', requireRole('viewer'), controller.listStates);
+  addStateRoutes(router, { db, requireRole, writeLimit });
   addLabelRoutes(router, { db, requireRole, writeLimit });
   return router;
 }
