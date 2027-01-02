@@ -19,4 +19,5 @@ export * from './contracts/pulls';
 export * from './diff';
 export * from './contracts/realtime';
 export * from './contracts/reviews';
+export * from './contracts/webhooks';
 export * from './domain';

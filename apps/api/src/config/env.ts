@@ -50,6 +50,8 @@ export const envSchema = z
       .transform((value) => new URL(value).origin),
     JWT_ACCESS_SECRET: secret,
     COOKIE_SECRET: secret,
+    // Encrypts webhook signing secrets at rest. Changing it makes stored ones unreadable.
+    ENCRYPTION_KEY: secret,
     GITHUB_CLIENT_ID: optionalString,
     GITHUB_CLIENT_SECRET: optionalString,
     DEMO_MODE: booleanFlag,

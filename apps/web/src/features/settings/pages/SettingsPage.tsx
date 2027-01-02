@@ -5,6 +5,7 @@ import { ColumnsSection } from '../components/ColumnsSection';
 import { LabelsSection } from '../components/LabelsSection';
 import { MembersSection } from '../components/MembersSection';
 import { ProtectionSection } from '../components/ProtectionSection';
+import { WebhooksSection } from '../components/WebhooksSection';
 
 export function SettingsPage() {
   usePageTitle('Settings');
@@ -18,6 +19,7 @@ export function SettingsPage() {
       <ColumnsSection projectId={projectId} canEdit={canMaintain} />
       <LabelsSection projectId={projectId} canEdit={canMaintain} />
       <ProtectionSection projectId={projectId} canEdit={canMaintain} />
+      {canMaintain && <WebhooksSection projectId={projectId} />}
       <MembersSection projectId={projectId} canEdit={hasRole(role, 'owner')} />
     </div>
   );
