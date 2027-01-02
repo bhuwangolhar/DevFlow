@@ -8,7 +8,10 @@ import { Button } from '@/components/ui/button';
 import { useSession } from '@/features/auth/session';
 import { useMembers, useProject, useProjectId } from '@/features/projects/hooks';
 import { formatDateTime } from '@/lib/format';
-import { useAddRevision, useMarkReady } from '../hooks';
+import { ReviewPanel } from '../components/ReviewPanel';
+import { ThreadView } from '../components/ThreadView';
+import { useAddRevision, useMarkReady, usePullComments } from '../hooks';
+import { toThreads } from '../threads';
 import { usePullContext } from './PullLayout';
 
 function RevisionForm({ number, onDone }: { number: string; onDone: () => void }) {
@@ -58,6 +61,8 @@ export function ConversationTab() {
   const members = useMembers(projectId);
   const ready = useMarkReady(projectId, String(pull.number));
   const [pushing, setPushing] = useState(false);
+  const comments = usePullComments(projectId, String(pull.number));
+  const threads = toThreads(comments.data?.items ?? []);
 
   // The same rule as the API: this only decides which buttons to show.
   const canChange =
@@ -99,6 +104,24 @@ export function ConversationTab() {
             )}
           </div>
         ))}
+      <ReviewPanel pull={pull} />
+      {threads.length > 0 && (
+        <section aria-labelledby="threads-title" className="space-y-2">
+          <h2 id="threads-title" className="text-lg font-semibold">
+            Line comments
+          </h2>
+          {threads.map((thread) => (
+            <ThreadView
+              key={thread.root.id}
+              projectId={projectId}
+              number={String(pull.number)}
+              thread={thread}
+              canWrite={pull.status === 'open' && hasRole(role, 'contributor')}
+              showLocation
+            />
+          ))}
+        </section>
+      )}
     </div>
   );
 }

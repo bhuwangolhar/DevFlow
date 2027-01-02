@@ -1,6 +1,12 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
+  createPullCommentSchema,
   createPullSchema,
+  createReviewSchema,
+  pullCommentListSchema,
+  pullCommentSchema,
+  reviewListSchema,
+  reviewSchema,
   createRevisionSchema,
   errorResponseSchema,
   pullFileListSchema,
@@ -11,6 +17,7 @@ import {
 import { z } from 'zod';
 import { jsonContent } from '../../common/openapi/json-content';
 import { pullParamsSchema } from './pulls.controller';
+import { threadParamsSchema } from './reviews.controller';
 
 export function registerPullPaths(registry: OpenAPIRegistry): void {
   const base = '/api/v1/projects/{projectId}/pulls';
@@ -70,4 +77,37 @@ export function registerPullPaths(registry: OpenAPIRegistry): void {
     request: { params: pullParamsSchema },
     responses: { 200: one, default: error },
   });
+
+  const extra = [
+    ['get', 'reviews', 'Reviews and where reviewers stand (viewer)', reviewListSchema, undefined],
+    ['post', 'reviews', 'Submit a review (contributor)', reviewSchema, createReviewSchema],
+    ['get', 'comments', 'Line comment threads (viewer)', pullCommentListSchema, undefined],
+    ['post', 'comments', 'Comment on a line or reply', pullCommentSchema, createPullCommentSchema],
+  ] as const;
+  for (const [method, name, summary, response, body] of extra) {
+    registry.registerPath({
+      ...common,
+      method,
+      path: `${base}/{number}/${name}`,
+      summary,
+      request: { params: pullParamsSchema, ...(body && { body: jsonContent(body) }) },
+      responses: {
+        [method === 'post' ? 201 : 200]: { description: 'Success', ...jsonContent(response) },
+        default: error,
+      },
+    });
+  }
+  for (const action of ['resolve', 'unresolve']) {
+    registry.registerPath({
+      ...common,
+      method: 'post',
+      path: `${base}/{number}/comments/{commentId}/${action}`,
+      summary: `${action === 'resolve' ? 'Resolve' : 'Reopen'} a thread (contributor)`,
+      request: { params: threadParamsSchema },
+      responses: {
+        200: { description: 'The thread', ...jsonContent(pullCommentSchema) },
+        default: error,
+      },
+    });
+  }
 }

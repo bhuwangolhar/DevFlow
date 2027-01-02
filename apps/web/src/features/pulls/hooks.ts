@@ -1,7 +1,19 @@
-import type { CreatePull, CreateRevision } from '@devflow/shared';
+import type { CreatePull, CreatePullComment, CreateReview, CreateRevision } from '@devflow/shared';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/toast';
-import { addRevision, createPull, fetchFiles, fetchPull, fetchPulls, markReady } from './api';
+import {
+  addComment,
+  addRevision,
+  createPull,
+  fetchComments,
+  fetchFiles,
+  fetchPull,
+  fetchPulls,
+  fetchReviews,
+  markReady,
+  setResolved,
+  submitReview,
+} from './api';
 
 const key = (projectId: string) => ['projects', projectId, 'pulls'] as const;
 
@@ -46,3 +58,26 @@ export const useAddRevision = (projectId: string, number: string) =>
 
 export const useMarkReady = (projectId: string, number: string) =>
   usePullMutation(projectId, () => markReady(projectId, number));
+
+export const useReviews = (projectId: string, number: string) =>
+  useQuery({
+    queryKey: [...key(projectId), number, 'reviews'],
+    queryFn: ({ signal }) => fetchReviews(projectId, number, signal),
+  });
+
+export const useSubmitReview = (projectId: string, number: string) =>
+  usePullMutation(projectId, (body: CreateReview) => submitReview(projectId, number, body));
+
+export const usePullComments = (projectId: string, number: string) =>
+  useQuery({
+    queryKey: [...key(projectId), number, 'comments'],
+    queryFn: ({ signal }) => fetchComments(projectId, number, signal),
+  });
+
+export const useAddComment = (projectId: string, number: string) =>
+  usePullMutation(projectId, (body: CreatePullComment) => addComment(projectId, number, body));
+
+export const useResolveThread = (projectId: string, number: string) =>
+  usePullMutation(projectId, ({ id, resolved }: { id: string; resolved: boolean }) =>
+    setResolved(projectId, number, id, resolved),
+  );

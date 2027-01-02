@@ -63,3 +63,10 @@ transaction: change + event + pg_notify  --commit-->  LISTEN connection  -->  re
 - DevFlow hosts no git. A pull request is a record with a pasted unified diff; `head_sha` is the SHA sent by the caller, or a SHA-1 of the diff.
 - A new push is `POST …/pulls/:number/revisions`, which replaces the files and the head SHA.
 - The diff is limited to 1.5 million characters and 300 files. A file's patch is cut at 2,000 lines or 100,000 characters, while its line counts stay complete.
+
+## Reviews
+
+- A reviewer's standing is their latest approval or change request. A later plain comment does not replace it.
+- Only current contributors and above count. Authors cannot approve or block their own pull request.
+- A review and a new line comment carry the `head_sha` the person saw; if the diff has changed they get 409.
+- A line comment is anchored to (file, line, side). After a new push it is marked outdated and leaves the diff view.

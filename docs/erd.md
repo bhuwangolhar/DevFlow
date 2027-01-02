@@ -18,6 +18,9 @@ erDiagram
   projects ||--o{ pull_requests : has
   users ||--o{ pull_requests : opens
   pull_requests ||--o{ pull_request_files : changes
+  pull_requests ||--o{ pr_reviews : receives
+  pull_requests ||--o{ pr_comments : has
+  pr_comments ||--o{ pr_comments : replies
 
   users {
     uuid id PK
@@ -155,5 +158,28 @@ erDiagram
     int additions
     int deletions
     text patch
+  }
+  pr_reviews {
+    uuid id PK
+    uuid pull_request_id FK
+    uuid reviewer_id FK
+    text state
+    text body
+    text head_sha
+    timestamptz submitted_at
+  }
+  pr_comments {
+    uuid id PK
+    uuid pull_request_id FK
+    uuid review_id FK
+    uuid author_id FK
+    text file_path
+    int line
+    text side
+    text head_sha
+    text body
+    uuid parent_id FK
+    timestamptz resolved_at
+    timestamptz created_at
   }
 ```

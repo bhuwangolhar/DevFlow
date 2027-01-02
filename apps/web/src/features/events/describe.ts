@@ -27,5 +27,13 @@ export function describeEvent(event: ActivityEvent): string {
       return 'opened pull request';
     case 'pr.updated':
       return 'updated pull request';
+    case 'pr.review_submitted':
+      return {
+        approved: 'approved',
+        changes_requested: 'requested changes on',
+        commented: 'reviewed',
+      }[event.payload.state];
+    case 'pr.commented':
+      return 'commented on pull request';
   }
 }
