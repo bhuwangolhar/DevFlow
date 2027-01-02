@@ -110,4 +110,18 @@ erDiagram
     jsonb payload
     timestamptz created_at
   }
+  jobs {
+    uuid id PK
+    text type
+    jsonb payload
+    text status
+    timestamptz run_at
+    int attempts
+    int max_attempts
+    timestamptz locked_at
+    text locked_by
+    text last_error
+    timestamptz created_at
+    timestamptz finished_at
+  }
 ```

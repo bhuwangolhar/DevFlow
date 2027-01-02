@@ -57,6 +57,13 @@
       "when": 1798294824212,
       "tag": "0007_events_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798295128590,
+      "tag": "0008_jobs",
+      "breakpoints": true
     }
   ]
 }
