@@ -1,0 +1,27 @@
+import type { ActivityEvent } from '@devflow/shared';
+
+const FIELD_NAMES: Record<string, string> = {
+  title: 'title',
+  body: 'description',
+  priority: 'priority',
+  assigneeId: 'assignee',
+  labelIds: 'labels',
+};
+
+/** The words between the actor's name and the issue link. */
+export function describeEvent(event: ActivityEvent): string {
+  switch (event.type) {
+    case 'issue.created':
+      return 'opened';
+    case 'issue.updated': {
+      const fields = event.payload.fields.map((field) => FIELD_NAMES[field] ?? field);
+      return `changed the ${fields.join(', ')} of`;
+    }
+    case 'issue.moved': {
+      const { from, to } = event.payload;
+      return from === to ? `reordered in ${to}` : `moved from ${from} to ${to}`;
+    }
+    case 'issue.commented':
+      return 'commented on';
+  }
+}

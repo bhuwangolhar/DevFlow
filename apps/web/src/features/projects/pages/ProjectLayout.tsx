@@ -15,7 +15,7 @@ export function ProjectLayout() {
         <p className="text-sm text-muted-foreground">{data.description}</p>
       </header>
       <nav aria-label="Project" className="flex gap-4 border-b pb-2">
-        {['Board', 'Issues', 'Settings'].map((name) => (
+        {['Activity', 'Board', 'Issues', 'Settings'].map((name) => (
           <NavLink key={name} to={name.toLowerCase()} className="aria-[current=page]:font-semibold">
             {name}
           </NavLink>
