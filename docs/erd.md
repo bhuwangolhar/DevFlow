@@ -221,3 +221,30 @@ erDiagram
     boolean block_on_changes_requested
   }
 ```
+
+## Webhooks
+
+```mermaid
+erDiagram
+  projects ||--o{ webhook_subscriptions : has
+  users ||--o{ webhook_subscriptions : creates
+  webhook_subscriptions ||--o{ webhook_deliveries : logs
+  events ||--o{ webhook_deliveries : "is sent as"
+  webhook_subscriptions {
+    uuid id PK
+    uuid project_id FK
+    text url
+    text secret_encrypted
+    text_array event_types
+    boolean is_active
+  }
+  webhook_deliveries {
+    uuid id PK
+    uuid subscription_id FK
+    bigint event_id FK
+    jsonb payload
+    text status
+    int attempts
+    int response_status
+  }
+```

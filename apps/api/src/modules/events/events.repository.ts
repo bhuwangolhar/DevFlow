@@ -35,15 +35,21 @@ export function createEventsRepository(db: DbExecutor) {
  * insert to commit keeps both orders the same, so a reader resuming from "id > N" (Step 19)
  * cannot miss a slower transaction that took a smaller id.
  */
-export async function insertEventInOrder(tx: Transaction, event: NewEvent): Promise<number> {
+export async function insertEventInOrder(
+  tx: Transaction,
+  event: NewEvent,
+): Promise<Pick<EventRow, 'id' | 'createdAt'>> {
   await tx.execute(
     sql`select pg_advisory_xact_lock(${EVENT_LOCK_NAMESPACE}, hashtext(${event.projectId}))`,
   );
-  const rows = await tx.insert(events).values(event).returning({ id: events.id });
+  const rows = await tx
+    .insert(events)
+    .values(event)
+    .returning({ id: events.id, createdAt: events.createdAt });
   const row = rows[0];
   if (!row) throw new Error('Insert returned no row');
   // Postgres delivers this only if the transaction commits. Ids only: the limit is 8 KB.
   const payload = JSON.stringify({ projectId: event.projectId, id: row.id });
   await tx.execute(sql`select pg_notify(${EVENTS_CHANNEL}, ${payload})`);
-  return row.id;
+  return row;
 }

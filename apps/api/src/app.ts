@@ -16,6 +16,7 @@ import { createHealthModule, type ReadinessCheck } from './modules/health';
 import { createIssuesModule } from './modules/issues';
 import { createProjectsModule } from './modules/projects';
 import { createBranchProtectionModule, createPullsModule } from './modules/pulls';
+import { createWebhooksModule } from './modules/webhooks';
 import { buildOpenApiDocument } from './openapi';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -72,6 +73,7 @@ export function createApp({
       '/api/v1/projects/:projectId/branch-protection',
       createBranchProtectionModule({ db, access }),
     );
+    app.use('/api/v1/projects/:projectId/webhooks', createWebhooksModule({ db, env, access }));
     app.use('/api/v1/projects/:projectId/pulls', createPullsModule({ db, access }));
     app.use('/api/v1/projects/:projectId/events', createEventsModule({ db, requireAuth }));
     app.use('/api/v1/projects/:projectId', createIssuesModule({ db, access }));

@@ -5,6 +5,12 @@ import { createProjectsRepository } from './projects.repository';
 export function createProjectCatalog(db: DbExecutor) {
   const repository = createProjectsRepository(db);
   return {
+    /** What outsiders are told about a project, in webhook bodies. */
+    summary: async (projectId: string) => {
+      const project = await repository.summary(projectId);
+      if (!project) throw new Error('Project not found');
+      return project;
+    },
     /** Issues and pull requests share this sequence. */
     nextNumber: (projectId: string) => repository.incrementCounter(projectId),
     lockSequence: (projectId: string) => repository.lockCounter(projectId),

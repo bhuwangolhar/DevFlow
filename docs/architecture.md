@@ -88,3 +88,7 @@ One transaction locks the pull request row, compares `expectedHeadSha`, marks it
 - Merge locks the pull request row, then evaluates the rules inside that transaction. Pushes, reviews and check reports take the same lock, so none can change while the decision is made.
 - Isolation is READ COMMITTED: each statement after the lock sees what the previous holder committed.
 - A rule edit does not take that lock. A merge already evaluating uses the rules as they were when it read them.
+
+## Outbound webhooks
+
+The transaction that records an event also writes one `webhook_deliveries` row and one job for each subscribed webhook (`queueDeliveries`, called by `recordEvent`). The worker sends the stored body, signed with the webhook's secret. A rolled-back change therefore sends nothing, and no request is made while a transaction is open.

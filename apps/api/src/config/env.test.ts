@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EnvValidationError, parseEnv } from './env';
 
 const DATABASE_URL = 'postgresql://user:pw@localhost:5432/app';
-const SECRETS = { JWT_ACCESS_SECRET: 'a'.repeat(32), COOKIE_SECRET: 'b'.repeat(32) };
+const SECRETS = {
+  JWT_ACCESS_SECRET: 'a'.repeat(32),
+  COOKIE_SECRET: 'b'.repeat(32),
+  ENCRYPTION_KEY: 'c'.repeat(32),
+};
 const parse = (extra: NodeJS.ProcessEnv = {}) => parseEnv({ DATABASE_URL, ...SECRETS, ...extra });
 
 describe('parseEnv', () => {

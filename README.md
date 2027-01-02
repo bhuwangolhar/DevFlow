@@ -133,3 +133,16 @@ Not measured yet. Only numbers from real runs will be listed here.
 - Comment edits and settings changes do not appear on the timeline or update live.
 - On the free host, background jobs pause while the service sleeps.
 - Rate limits are held in memory, so they reset on restart.
+
+## Webhooks
+
+Maintainers add them under a project's Settings. Each request is a JSON `POST` with these headers:
+
+| Header                    | Meaning                                                   |
+| ------------------------- | --------------------------------------------------------- |
+| `X-DevFlow-Event`         | Event type, such as `pr.merged`                           |
+| `X-DevFlow-Delivery`      | Delivery id; use it to ignore a repeat                    |
+| `X-DevFlow-Timestamp`     | Unix seconds when sent                                    |
+| `X-DevFlow-Signature-256` | `sha256=` and the hex HMAC-SHA256 of `<timestamp>.<body>` |
+
+Delivery is at least once. [`scripts/webhook-receiver.mjs`](scripts/webhook-receiver.mjs) shows how to verify a request. Webhooks are switched off on the public https demo until address checks (SSRF protection) are in place.

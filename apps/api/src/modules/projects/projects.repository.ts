@@ -80,6 +80,16 @@ export function createProjectsRepository(db: DbExecutor) {
       return rows[0]?.role;
     },
 
+    async summary(
+      projectId: string,
+    ): Promise<Pick<ProjectRow, 'id' | 'slug' | 'name'> | undefined> {
+      const rows = await db
+        .select({ id: projects.id, slug: projects.slug, name: projects.name })
+        .from(projects)
+        .where(eq(projects.id, projectId));
+      return rows[0];
+    },
+
     /** Also locks the counter row until the transaction ends. */
     async incrementCounter(projectId: string): Promise<number> {
       const rows = await db
