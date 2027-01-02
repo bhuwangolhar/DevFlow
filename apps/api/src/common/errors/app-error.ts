@@ -43,6 +43,20 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super({ statusCode: 409, code: ERROR_CODES.CONFLICT, message });
+    this.name = 'ConflictError';
+  }
+}
+
+export class UnprocessableError extends AppError {
+  constructor(message: string) {
+    super({ statusCode: 422, code: ERROR_CODES.UNPROCESSABLE, message });
+    this.name = 'UnprocessableError';
+  }
+}
+
 export class RateLimitedError extends AppError {
   constructor() {
     super({

@@ -1,0 +1,118 @@
+import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
+import {
+  addMemberSchema,
+  createProjectSchema,
+  errorResponseSchema,
+  memberListSchema,
+  memberSchema,
+  projectListSchema,
+  projectSchema,
+  updateMemberSchema,
+  updateProjectSchema,
+} from '@devflow/shared';
+import type { z } from 'zod';
+import { jsonContent } from '../../common/openapi/json-content';
+import { memberParamsSchema, projectParamsSchema } from './projects.schemas';
+
+interface Operation {
+  method: 'get' | 'post' | 'patch' | 'delete';
+  path: string;
+  summary: string;
+  status: 200 | 201 | 204;
+  response?: z.ZodType;
+  body?: z.ZodType;
+  params?: z.ZodObject;
+}
+
+const base = '/api/v1/projects';
+const one = `${base}/{projectId}`;
+const project = projectParamsSchema;
+const member = memberParamsSchema;
+
+const operations: Operation[] = [
+  {
+    method: 'get',
+    path: base,
+    summary: 'My projects',
+    status: 200,
+    response: projectListSchema,
+  },
+  {
+    method: 'post',
+    path: base,
+    summary: 'Create a project',
+    status: 201,
+    body: createProjectSchema,
+    response: projectSchema,
+  },
+  {
+    method: 'get',
+    path: one,
+    summary: 'Get a project (viewer)',
+    status: 200,
+    params: project,
+    response: projectSchema,
+  },
+  {
+    method: 'patch',
+    path: one,
+    summary: 'Update a project (maintainer)',
+    status: 200,
+    params: project,
+    body: updateProjectSchema,
+    response: projectSchema,
+  },
+  {
+    method: 'get',
+    path: `${one}/members`,
+    summary: 'List members (viewer)',
+    status: 200,
+    params: project,
+    response: memberListSchema,
+  },
+  {
+    method: 'post',
+    path: `${one}/members`,
+    summary: 'Add a member (owner)',
+    status: 201,
+    params: project,
+    body: addMemberSchema,
+    response: memberSchema,
+  },
+  {
+    method: 'patch',
+    path: `${one}/members/{userId}`,
+    summary: 'Change a role (owner)',
+    status: 200,
+    params: member,
+    body: updateMemberSchema,
+    response: memberSchema,
+  },
+  {
+    method: 'delete',
+    path: `${one}/members/{userId}`,
+    summary: 'Remove a member (owner)',
+    status: 204,
+    params: member,
+  },
+];
+
+export function registerProjectPaths(registry: OpenAPIRegistry): void {
+  for (const { method, path, summary, status, response, body, params } of operations) {
+    registry.registerPath({
+      method,
+      path,
+      summary,
+      tags: ['Projects'],
+      security: [{ bearerAuth: [] }],
+      request: {
+        ...(params && { params }),
+        ...(body && { body: jsonContent(body) }),
+      },
+      responses: {
+        [status]: { description: 'Success', ...(response && jsonContent(response)) },
+        default: { description: 'Error', ...jsonContent(errorResponseSchema) },
+      },
+    });
+  }
+}

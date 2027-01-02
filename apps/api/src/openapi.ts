@@ -1,11 +1,13 @@
 import { OpenApiGeneratorV31, OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { registerAuthPaths } from './modules/auth';
 import { registerHealthPaths } from './modules/health';
+import { registerProjectPaths } from './modules/projects';
 
 export function buildOpenApiDocument() {
   const registry = new OpenAPIRegistry();
   registerHealthPaths(registry);
   registerAuthPaths(registry);
+  registerProjectPaths(registry);
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'DevFlow API', version: '0.1.0' },

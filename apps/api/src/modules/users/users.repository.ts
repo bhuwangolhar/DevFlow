@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { DbExecutor } from '../../common/unit-of-work';
 import { users } from './users.schema';
 
@@ -21,6 +21,25 @@ export function createUsersRepository(db: DbExecutor) {
   return {
     async findById(id: string): Promise<UserRow | undefined> {
       const rows = await db.select().from(users).where(eq(users.id, id)).limit(1);
+      return rows[0];
+    },
+
+    async findByIds(ids: string[]): Promise<UserRow[]> {
+      if (ids.length === 0) return [];
+      return db.select().from(users).where(inArray(users.id, ids));
+    },
+
+    /**
+     * Logins are not unique: a renamed account keeps its old login here until its next sign-in.
+     * The most recently updated row is the current holder as far as we know.
+     */
+    async findByLogin(login: string, isDemo: boolean): Promise<UserRow | undefined> {
+      const rows = await db
+        .select()
+        .from(users)
+        .where(and(sql`lower(${users.login}) = lower(${login})`, eq(users.isDemo, isDemo)))
+        .orderBy(desc(users.updatedAt))
+        .limit(1);
       return rows[0];
     },
 

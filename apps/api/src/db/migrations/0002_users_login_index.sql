@@ -1,0 +1,1 @@
+CREATE INDEX "idx_users_login_lower" ON "users" USING btree (lower("login"));

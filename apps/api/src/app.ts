@@ -9,8 +9,9 @@ import { notFoundHandler } from './common/middleware/not-found';
 import { createDocsRouter } from './common/openapi/docs-router';
 import type { Env } from './config/env';
 import type { Database } from './db/client';
-import { createAuthModule, type GitHubClient } from './modules/auth';
+import { createAuthModule, createRequireAuth, type GitHubClient } from './modules/auth';
 import { createHealthModule, type ReadinessCheck } from './modules/health';
+import { createProjectsModule } from './modules/projects';
 import { buildOpenApiDocument } from './openapi';
 
 const JSON_BODY_LIMIT = '100kb';
@@ -52,7 +53,11 @@ export function createApp({
 
   app.use('/api', createDocsRouter(buildOpenApiDocument()));
 
-  if (db) app.use('/api/v1/auth', createAuthModule({ db, env, logger, github }));
+  if (db) {
+    const requireAuth = createRequireAuth(env.JWT_ACCESS_SECRET);
+    app.use('/api/v1/auth', createAuthModule({ db, env, logger, github }));
+    app.use('/api/v1/projects', createProjectsModule({ db, requireAuth }));
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
