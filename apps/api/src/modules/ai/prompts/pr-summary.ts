@@ -2,7 +2,7 @@ import { redactSecrets } from '../redaction';
 import { fitToBudget, type DiffFile } from '../token-budget';
 
 /** Change this whenever the wording changes: ai_runs records which one produced a result. */
-export const PR_SUMMARY_PROMPT_VERSION = 'pr-summary-v1';
+export const PR_SUMMARY_PROMPT_VERSION = 'pr-summary-v2';
 export const PR_SUMMARY_INPUT_TOKENS = 8_000;
 export const PR_SUMMARY_OUTPUT_TOKENS = 1_024;
 
@@ -15,7 +15,9 @@ const SYSTEM = [
 ].join('\n');
 
 /** Keeps the data from closing its own wrapper and posing as instructions. */
-const contain = (text: string) => redactSecrets(text).replace(/<(\/?\s*pull_request)/gi, '&lt;$1');
+// Any spacing a model might still read as the tag. Written so it cannot backtrack badly.
+const contain = (text: string) =>
+  redactSecrets(text).replace(/<(?=\s*(?:\/\s*)?pull_request)/gi, '&lt;');
 
 export function buildPrSummaryPrompt(input: {
   title: string;

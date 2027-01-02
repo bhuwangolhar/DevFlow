@@ -299,6 +299,14 @@ describe('managing webhooks', () => {
     await send('post', '/webhooks', { url, eventTypes: ['issue.created'] }).expect(422);
   });
 
+  it('does not count anonymous requests against a signed-in user', async () => {
+    const { app, project, subscribe } = await setup();
+    for (let i = 0; i < 61; i += 1) {
+      await request(app).post(`/api/v1/projects/${project.id}/webhooks`).expect(401);
+    }
+    await subscribe(url);
+  });
+
   it('deletes the log with the webhook', async () => {
     const { send, subscribe, openIssue } = await setup();
     const hook = await subscribe(url);
@@ -426,6 +434,14 @@ describe('without the development flag', () => {
     for (const url of ['http://127.0.0.1/x', 'http://10.0.0.5/x', 'http://localhost:9000/x']) {
       await send('post', '/webhooks', { url, eventTypes: ['issue.created'] }).expect(422);
     }
+    // Changing an accepted URL afterwards is checked too.
+    const hook = (
+      await send('post', '/webhooks', {
+        url: 'https://hooks.example.com/x',
+        eventTypes: ['issue.created'],
+      }).expect(201)
+    ).body as CreatedWebhook;
+    await send('patch', `/webhooks/${hook.id}`, { url: 'http://169.254.169.254/' }).expect(422);
   });
 
   it('refuses them again at send time, without retrying', async () => {
